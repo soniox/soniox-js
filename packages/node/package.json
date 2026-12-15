@@ -1,6 +1,6 @@
 {
   "name": "@soniox/node",
-  "version": "2.7.0",
+  "version": "2.7.1",
   "homepage": "https://docs.soniox.com/sdk/node-SDK",
   "bugs": {
     "url": "https://github.com/soniox/soniox-js/issues"
