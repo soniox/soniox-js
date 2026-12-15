@@ -5,7 +5,8 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export class TypedEmitter<Events extends Record<string, (...args: any[]) => void>> {
   private listeners = new Map<keyof Events, Set<Events[keyof Events]>>();
-  private readonly errorEvent = 'error' as keyof Events;
+  /** The event that receives errors thrown by listeners of other events. */
+  protected readonly errorEvent: keyof Events = 'error';
 
   /**
    * Register an event handler.
@@ -43,6 +44,13 @@ export class TypedEmitter<Events extends Record<string, (...args: any[]) => void
       }
     }
     return this;
+  }
+
+  /**
+   * The number of handlers registered for an event.
+   */
+  listenerCount(event: keyof Events): number {
+    return this.listeners.get(event)?.size ?? 0;
   }
 
   /**

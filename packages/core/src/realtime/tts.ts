@@ -10,6 +10,7 @@ import type {
 } from '../types/tts.js';
 
 import { AsyncEventQueue } from './async-queue.js';
+import { decodeBase64ToUint8Array } from './audio-codec.js';
 import { handshakeAuthArg } from './auth.js';
 import { TypedEmitter } from './emitter.js';
 import { ConnectionError, StateError, mapErrorResponse } from './errors.js';
@@ -21,15 +22,6 @@ const DEFAULT_CONNECT_TIMEOUT_MS = 20000;
 
 function generateStreamId(): string {
   return globalThis.crypto.randomUUID();
-}
-
-function decodeBase64ToUint8Array(base64: string): Uint8Array {
-  const binaryString = atob(base64);
-  const bytes = new Uint8Array(binaryString.length);
-  for (let i = 0; i < binaryString.length; i++) {
-    bytes[i] = binaryString.charCodeAt(i);
-  }
-  return bytes;
 }
 
 /**

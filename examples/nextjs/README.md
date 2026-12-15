@@ -140,7 +140,7 @@ groups.de?.finalText;
 
 Full example can be found in `src/app/translate-between.tsx`.
 
-You can learn more about translation concepts [here](https://soniox.com/docs/stt/rt/real-time-translation).
+You can learn more about translation concepts [here](https://docs.soniox.com/stt/rt/real-time-translation).
 
 ## Text-to-speech
 

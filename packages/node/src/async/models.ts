@@ -6,7 +6,7 @@ export class SonioxModelsAPI {
 
   /**
    * List of available models and their attributes.
-   * @see https://soniox.com/docs/stt/api-reference/models/get_models
+   * @see https://docs.soniox.com/api-reference/stt/get_models
    * @param signal - Optional AbortSignal for cancellation
    * @returns List of available models and their attributes.
    */

@@ -11,24 +11,24 @@ const client = new SonioxNodeClient();
 function getSessionConfig(audioFormat, translation) {
   const config = {
     // Select the model to use.
-    // See: soniox.com/docs/stt/models
+    // See: docs.soniox.com/stt/models
     model: 'stt-rt-v6',
 
     // Set language hints when possible to significantly improve accuracy.
-    // See: soniox.com/docs/stt/concepts/language-hints
+    // See: docs.soniox.com/stt/concepts/language-hints
     language_hints: ['en', 'es'],
 
     // Enable language identification. Each token will include a "language" field.
-    // See: soniox.com/docs/stt/concepts/language-identification
+    // See: docs.soniox.com/stt/concepts/language-identification
     enable_language_identification: true,
 
     // Enable speaker diarization. Each token will include a "speaker" field.
-    // See: soniox.com/docs/stt/concepts/speaker-diarization
+    // See: docs.soniox.com/stt/concepts/speaker-diarization
     enable_speaker_diarization: true,
 
     // Set context to help the model understand your domain, recognize important terms,
     // and apply custom vocabulary and translation preferences.
-    // See: soniox.com/docs/stt/concepts/context
+    // See: docs.soniox.com/stt/concepts/context
     context: {
       general: [
         { key: 'domain', value: 'Healthcare' },
@@ -48,12 +48,12 @@ function getSessionConfig(audioFormat, translation) {
 
     // Use endpointing to detect when the speaker stops.
     // It finalizes all non-final tokens right away, minimizing latency.
-    // See: soniox.com/docs/stt/rt/endpoint-detection
+    // See: docs.soniox.com/stt/rt/endpoint-detection
     enable_endpoint_detection: true,
   };
 
   // Audio format.
-  // See: soniox.com/docs/stt/rt/real-time-transcription#audio-formats
+  // See: docs.soniox.com/stt/rt/real-time-transcription#audio-formats
   if (audioFormat === 'auto') {
     config.audio_format = 'auto';
   } else if (audioFormat === 'pcm_s16le') {
@@ -65,7 +65,7 @@ function getSessionConfig(audioFormat, translation) {
   }
 
   // Translation options.
-  // See: soniox.com/docs/stt/rt/real-time-translation#translation-modes
+  // See: docs.soniox.com/stt/rt/real-time-translation#translation-modes
   if (translation === 'one_way') {
     config.translation = { type: 'one_way', target_language: 'es' };
   } else if (translation === 'two_way') {

@@ -54,6 +54,103 @@ describe('SonioxRealtimeApi handshake auth', () => {
     expect(ws.protocols).toEqual(['soniox-api-key', API_KEY]);
     session.close();
   });
+
+  it('interactions are created with the project key as a header, sending create first', () => {
+    const client = new SonioxNodeClient({ api_key: API_KEY });
+    const session = client.realtime.interactionSession({
+      type: 'create',
+      model: 'omnio-v1',
+      voice: 'Emma',
+      instructions: 'Be brief.',
+    });
+
+    void session.connect().catch(() => {});
+    const ws = getLastMockWebSocket()!;
+    ws.open();
+
+    expect(ws.url).toBe('wss://interactions-rt.soniox.com/v1/interactions-websocket');
+    expect(ws.protocols).toEqual(expectedHeaders);
+    expect(ws.sent).toEqual([
+      JSON.stringify({ type: 'create', model: 'omnio-v1', voice: 'Emma', instructions: 'Be brief.' }),
+    ]);
+    session.close();
+  });
+
+  it('joining an interaction uses its ws_url and temporary key, as a header', () => {
+    const client = new SonioxNodeClient({ api_key: API_KEY });
+    const session = client.realtime.joinInteractionSession({
+      ws_url: 'wss://joined/ws?interaction_id=1',
+      temp_api_key: 'temp',
+    });
+
+    void session.connect().catch(() => {});
+    const ws = getLastMockWebSocket()!;
+    ws.open();
+
+    expect(ws.url).toBe('wss://joined/ws?interaction_id=1');
+    expect(ws.protocols).toEqual({ headers: { Authorization: 'Bearer temp' } });
+    expect(ws.sent).toEqual([]);
+    session.close();
+  });
+});
+
+describe('SonioxRealtimeApi relative ws_url', () => {
+  const API_KEY = 'test-api-key';
+
+  beforeEach(() => {
+    installMockWebSocket();
+  });
+
+  afterEach(() => {
+    restoreMockWebSocket();
+  });
+
+  it('refuses a relative ws_url with a clear error, and maps an https one to wss', () => {
+    const client = new SonioxNodeClient({ api_key: API_KEY });
+    expect(() => client.realtime.joinInteractionSession({ ws_url: '/api/ws', temp_api_key: 'temp' })).toThrow(
+      /not an absolute URL/
+    );
+    const session = client.realtime.joinInteractionSession({ ws_url: 'https://proxy.test/ws', temp_api_key: 'temp' });
+    void session.connect().catch(() => {});
+    expect(getLastMockWebSocket()!.url).toBe('wss://proxy.test/ws');
+    session.close();
+  });
+});
+
+describe('SonioxRealtimeApi interactions URL', () => {
+  const urlOf = (client: SonioxNodeClient): string => {
+    const session = client.realtime.interactionSession({ type: 'resume', interaction_id: 'old' });
+    void session.connect().catch(() => {});
+    const url = getLastMockWebSocket()!.url;
+    session.close();
+    return url;
+  };
+
+  beforeEach(() => {
+    installMockWebSocket();
+  });
+
+  afterEach(() => {
+    restoreMockWebSocket();
+    delete process.env['SONIOX_INTERACTIONS_WS_URL'];
+  });
+
+  it('follows the region', () => {
+    expect(urlOf(new SonioxNodeClient({ api_key: 'k', region: 'eu' }))).toBe(
+      'wss://interactions-rt.eu.soniox.com/v1/interactions-websocket'
+    );
+  });
+
+  it('takes SONIOX_INTERACTIONS_WS_URL over the region', () => {
+    process.env['SONIOX_INTERACTIONS_WS_URL'] = 'wss://from-env/ws';
+    expect(urlOf(new SonioxNodeClient({ api_key: 'k', region: 'eu' }))).toBe('wss://from-env/ws');
+  });
+
+  it('takes the realtime option over the environment', () => {
+    process.env['SONIOX_INTERACTIONS_WS_URL'] = 'wss://from-env/ws';
+    const client = new SonioxNodeClient({ api_key: 'k', realtime: { interactions_ws_url: 'wss://from-option/ws' } });
+    expect(urlOf(client)).toBe('wss://from-option/ws');
+  });
 });
 
 describe('SonioxRealtimeApi stream reconnect', () => {

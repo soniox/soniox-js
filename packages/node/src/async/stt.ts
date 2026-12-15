@@ -30,6 +30,7 @@ import type {
 } from '../types/public/index.js';
 
 import type { SonioxFilesAPI } from './files.js';
+import { nextCursor } from './pagination.js';
 import { segmentTokens } from './segments.js';
 import { translateFromTranscript } from './translation.js';
 
@@ -759,7 +760,7 @@ export class TranscriptionListResult implements AsyncIterable<SonioxTranscriptio
     private readonly _signal?: AbortSignal
   ) {
     this.transcriptions = initialResponse.transcriptions.map((data) => new SonioxTranscription(data, _http));
-    this.next_page_cursor = initialResponse.next_page_cursor;
+    this.next_page_cursor = nextCursor(initialResponse);
   }
 
   /**
@@ -806,7 +807,7 @@ export class TranscriptionListResult implements AsyncIterable<SonioxTranscriptio
         yield new SonioxTranscription(data, this._http);
       }
 
-      cursor = response.data.next_page_cursor;
+      cursor = nextCursor(response.data);
     }
   }
 }

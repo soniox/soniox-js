@@ -21,7 +21,7 @@ export const LANGUAGES = [
 // Fetch Soniox connection config (temporary API key) from our backend.
 // The SDK passes a ConfigContext with `usage` so the server can mint a
 // scoped temporary key for STT (`transcribe_websocket`) or TTS (`tts_rt`).
-// Read more on: https://soniox.com/docs/speech-to-text/guides/direct-stream#temporary-api-keys
+// Read more on: https://docs.soniox.com/speech-to-text/guides/direct-stream#temporary-api-keys
 //
 // We also forward the region / base_domain that the server is using, so the
 // browser SDK connects to the matching regional endpoints (e.g. the EU key

@@ -40,7 +40,7 @@ export type ConfigContext = {
  * added after this SDK version was published, but passing an unknown region
  * simply prepends it as a subdomain and may not resolve.
  *
- * @see https://soniox.com/docs/stt/data-residency
+ * @see https://docs.soniox.com/data-residency
  */
 export type SonioxRegion = 'eu' | 'jp' | 'in' | (string & {});
 
@@ -61,18 +61,19 @@ export type SonioxConnectionConfig = {
    * Shorthand for `base_domain: '{region}.soniox.com'`.
    * `base_domain` takes precedence when both are provided.
    *
-   * @see https://soniox.com/docs/stt/data-residency
+   * @see https://docs.soniox.com/data-residency
    */
   region?: SonioxRegion | undefined;
 
   /**
    * Base domain for all Soniox service URLs.
    *
-   * A single override that derives all four service endpoints:
+   * A single override that derives all five service endpoints:
    * - `api_domain`  → `https://api.{base_domain}`
    * - `stt_ws_url`  → `wss://stt-rt.{base_domain}/transcribe-websocket`
    * - `tts_api_url` → `https://tts-rt.{base_domain}`
    * - `tts_ws_url`  → `wss://tts-rt.{base_domain}/tts-websocket`
+   * - `interactions_ws_url` → `wss://interactions-rt.{base_domain}/v1/interactions-websocket`
    *
    * Takes precedence over `region`. Individual URL fields (`api_domain`,
    * `stt_ws_url`, etc.) still take final precedence over this value.
@@ -104,6 +105,15 @@ export type SonioxConnectionConfig = {
    * When set, takes precedence over the region-derived URL.
    */
   tts_ws_url?: string | undefined;
+
+  /**
+   * Interactions WebSocket URL override
+   * (e.g. `'wss://interactions.example.com/v1/interactions-websocket'`).
+   * Used to create or resume an interaction over the WebSocket with a project
+   * API key. An interaction created over REST is joined at its own `ws_url`.
+   * When set, takes precedence over the region-derived URL.
+   */
+  interactions_ws_url?: string | undefined;
 
   /**
    * Server-provided STT session defaults (model, language hints, context, etc.).
@@ -139,6 +149,7 @@ export type ResolvedConnectionConfig = {
   stt_ws_url: string;
   tts_api_url: string;
   tts_ws_url: string;
+  interactions_ws_url: string;
   /** Server-provided STT session defaults (empty object when not provided). */
   stt_defaults: Partial<SttSessionConfig>;
   /** Server-provided TTS stream defaults (empty object when not provided). */
@@ -156,9 +167,9 @@ export type ResolvedConnectionConfig = {
 const DEFAULT_BASE_DOMAIN = 'soniox.com';
 
 /**
- * Derives the four Soniox service URLs from a base domain.
+ * Derives the Soniox service URLs from a base domain.
  * All Soniox deployments follow the same subdomain pattern:
- *   api.{base}  /  stt-rt.{base}  /  tts-rt.{base}
+ *   api.{base}  /  stt-rt.{base}  /  tts-rt.{base}  /  interactions-rt.{base}
  */
 function urlsFromBase(base: string) {
   return {
@@ -166,6 +177,7 @@ function urlsFromBase(base: string) {
     stt_ws_url: `wss://stt-rt.${base}/transcribe-websocket`,
     tts_api_url: `https://tts-rt.${base}`,
     tts_ws_url: `wss://tts-rt.${base}/tts-websocket`,
+    interactions_ws_url: `wss://interactions-rt.${base}/v1/interactions-websocket`,
   };
 }
 
@@ -173,13 +185,13 @@ function urlsFromBase(base: string) {
  * Resolve a {@link SonioxConnectionConfig} into fully qualified URLs.
  *
  * Resolution priority (highest → lowest) for each URL:
- * 1. Explicit field (`api_domain`, `stt_ws_url`, `tts_api_url`, `tts_ws_url`)
+ * 1. Explicit field (`api_domain`, `stt_ws_url`, `tts_api_url`, `tts_ws_url`, `interactions_ws_url`)
  * 2. Derived from `base_domain`
  * 3. Derived from `region` → `{region}.soniox.com`
  * 4. Default US base domain (`soniox.com`)
  */
 export function resolveConnectionConfig(config: SonioxConnectionConfig): ResolvedConnectionConfig {
-  const { region, base_domain, api_domain, stt_ws_url, tts_api_url, tts_ws_url } = config;
+  const { region, base_domain, api_domain, stt_ws_url, tts_api_url, tts_ws_url, interactions_ws_url } = config;
 
   const normalizedRegion = region !== undefined && region.toLowerCase() !== 'us' ? region : undefined;
   const effectiveBase =
@@ -194,6 +206,7 @@ export function resolveConnectionConfig(config: SonioxConnectionConfig): Resolve
     stt_ws_url: stt_ws_url ?? derived.stt_ws_url,
     tts_api_url: tts_api_url ?? derived.tts_api_url,
     tts_ws_url: tts_ws_url ?? derived.tts_ws_url,
+    interactions_ws_url: interactions_ws_url ?? derived.interactions_ws_url,
     stt_defaults: sttDefaults,
     tts_defaults: config.tts_defaults ?? {},
     session_defaults: sttDefaults,

@@ -37,15 +37,67 @@ export { SonioxTtsApi } from './async/tts.js';
 // Voices API
 export { SonioxVoicesAPI, VoiceListResult, SonioxVoice } from './async/voices.js';
 
+// Interactions API
+export {
+  SonioxInteractionsAPI,
+  SonioxInteraction,
+  InteractionListResult,
+  InteractionTranscriptResult,
+  toClientGrant,
+} from './async/interactions.js';
+
+// Interaction webhook tools
+export {
+  InteractionWebhookTools,
+  InteractionToolError,
+  signWebhookToolToken,
+  verifyWebhookToolToken,
+} from './webhooks/index.js';
+export type {
+  WebhookRequestHeaders,
+  InteractionWebhookToolContext,
+  InteractionWebhookToolDefinition,
+  InteractionWebhookToolsOptions,
+  InteractionWebhookToolsRequest,
+  InteractionWebhookToolsResponse,
+} from './webhooks/index.js';
+
 // Usage Logs API
 export { SonioxUsageLogsAPI, UsageLogListResult } from './async/usage-logs.js';
 
 // Real-time API
 export {
   SonioxRealtimeApi,
+  connectConversation,
   RealtimeSttSession,
   RealtimeTtsConnection,
   RealtimeTtsStream,
+  InteractionSession,
+  Conversation,
+  connectTargetFromGrant,
+  ConversationAppStateError,
+  PacedAudioSink,
+  ReportedAudioSink,
+  defineFunctionTool,
+  defineToolHandlers,
+  mergeUiTools,
+  UiToolsError,
+  INSTRUCTIONS_AND_TOOLS_LIMIT,
+  omnioActTool,
+  omnioFillTool,
+  omnioLookTool,
+  omnioShowTool,
+  omnioUiTools,
+  toolHandlersFor,
+  conversationPhase,
+  isConversationActive,
+  isConversationStopping,
+  canStartConversation,
+  MAX_AUDIO_MESSAGE_BYTES,
+  INTERACTION_CLIENT_MESSAGE_TYPES,
+  INTERACTION_SERVER_MESSAGE_TYPES,
+  isInteractionServerError,
+  resolveInteractionWsUrl,
   segmentRealtimeTokens,
   RealtimeSegmentBuffer,
   RealtimeUtteranceBuffer,
@@ -58,6 +110,14 @@ export {
   AbortError,
   StateError,
 } from './realtime/index.js';
+export type {
+  ConnectConversationListeners,
+  ConnectConversationOptions,
+  ConnectConversationStart,
+} from './realtime/index.js';
 
 // Public types
 export * from './types/public/index.js';
+
+// Interactions WebSocket messages, REST bodies and their building blocks
+export type * from './types/public/interactions-wire.js';

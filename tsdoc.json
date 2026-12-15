@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/tsdoc/v0/tsdoc.schema.json",
+  "extends": ["typedoc/tsdoc.json"],
+  "noStandardTags": false,
+  "tagDefinitions": [
+    { "tagName": "@format", "syntaxKind": "block" },
+    { "tagName": "@maxItems", "syntaxKind": "block" },
+    { "tagName": "@maxLength", "syntaxKind": "block" },
+    { "tagName": "@maxProperties", "syntaxKind": "block" },
+    { "tagName": "@minItems", "syntaxKind": "block" },
+    { "tagName": "@minLength", "syntaxKind": "block" },
+    { "tagName": "@maximum", "syntaxKind": "block" },
+    { "tagName": "@minimum", "syntaxKind": "block" },
+    { "tagName": "@pattern", "syntaxKind": "block" },
+    { "tagName": "@uniqueItems", "syntaxKind": "block" }
+  ]
+}

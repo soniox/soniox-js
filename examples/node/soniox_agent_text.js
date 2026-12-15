@@ -8,7 +8,7 @@ import { SonioxNodeClient } from '@soniox/node';
 // answers out loud through Text-to-Speech, and tells Soniox what it is saying -
 // so the model knows the words the caller is about to hear, and does not take
 // the agent's own voice for the caller's when it leaks back into the microphone.
-// See: soniox.com/docs/stt/rt/agent-text-input
+// See: docs.soniox.com/stt/rt/agent-text-input
 const DEMO_FILE = path.join(import.meta.dirname, '../../audio_samples/package_lookup.mp3');
 const { values: argv } = parseArgs({ options: { audio_path: { type: 'string' } } });
 const AUDIO_PATH = argv.audio_path ?? DEMO_FILE;
@@ -48,8 +48,8 @@ async function speakAgentReply(session, text) {
 
   if (!said) {
     // The voice never spoke, so there is no turn to close. A TTS error can
-    // arrive with an empty stream_id, which the SDK drops without an event
-    // (soniox-js#20), so an empty reply is the only signal left.
+    // arrive with an empty stream_id, which the SDK drops without an event,
+    // so an empty reply is the only signal left.
     console.log(`agent_text_input: nothing was spoken${failure ? `: ${failure.message}` : ''}`);
     return;
   }

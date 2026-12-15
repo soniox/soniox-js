@@ -1,4 +1,11 @@
-import { FetchHttpClient, SonioxHttpError, buildUrl, mergeHeaders, normalizeHeaders } from '../../src/http';
+import {
+  FetchHttpClient,
+  SonioxHttpError,
+  buildUrl,
+  createHttpError,
+  mergeHeaders,
+  normalizeHeaders,
+} from '../../src/http';
 
 describe('FetchHttpClient', () => {
   const createMockFetch = (response: Partial<Response>) => {
@@ -342,6 +349,85 @@ describe('SonioxHttpError', () => {
 
     expect(error).toBeInstanceOf(Error);
     expect(error).toBeInstanceOf(SonioxHttpError);
+  });
+
+  describe('errorType', () => {
+    const withBody = (bodyText?: string) =>
+      new SonioxHttpError({
+        code: 'http_error',
+        message: 'HTTP 409',
+        url: 'https://api.example.com/v1/interactions/1',
+        method: 'DELETE',
+        statusCode: 409,
+        ...(bodyText !== undefined && { bodyText }),
+      });
+
+    it('reads the top-level error_type, not one inside validation_errors', () => {
+      const body = JSON.stringify({
+        validation_errors: [{ error_type: 'missing', location: 'voice', message: 'x' }],
+        error_type: 'invalid_request',
+      });
+      expect(withBody(body).errorType).toBe('invalid_request');
+    });
+
+    it('reads it from a body cut short', () => {
+      const body = '{"status_code":409,"error_type":"interaction_has_continuations","message":"This inter';
+      expect(withBody(body).errorType).toBe('interaction_has_continuations');
+    });
+
+    it('is undefined without a body, or a body without one', () => {
+      expect(withBody().errorType).toBeUndefined();
+      expect(withBody('Bad Gateway').errorType).toBeUndefined();
+      expect(withBody('{"error_type":42}').errorType).toBeUndefined();
+      expect(withBody('null').errorType).toBeUndefined();
+    });
+  });
+
+  describe('API message', () => {
+    const body422 = JSON.stringify({
+      status_code: 422,
+      error_type: 'invalid_request',
+      message: 'Invalid request.',
+      validation_errors: [
+        { error_type: 'missing', location: 'voice', message: 'Field required' },
+        { error_type: 'value_error', location: 'tools.0.name', message: 'Invalid name' },
+      ],
+      request_id: 'r1',
+    });
+
+    it('uses the API message and validation errors as the message, keeping the status', () => {
+      const error = createHttpError('https://api.example.com/v1/x', 'POST', 422, {}, body422);
+      expect(error.message).toBe('Invalid request. (voice: Field required; tools.0.name: Invalid name)');
+      expect(error.statusCode).toBe(422);
+      expect(error.apiMessage).toBe('Invalid request.');
+      expect(error.validationErrors).toEqual([
+        { error_type: 'missing', location: 'voice', message: 'Field required' },
+        { error_type: 'value_error', location: 'tools.0.name', message: 'Invalid name' },
+      ]);
+    });
+
+    it('uses the API message alone when there are no validation errors', () => {
+      const body = JSON.stringify({ status_code: 404, error_type: 'not_found', message: 'File not found.' });
+      const error = createHttpError('https://api.example.com/v1/x', 'GET', 404, {}, body);
+      expect(error.message).toBe('File not found.');
+      expect(error.validationErrors).toBeUndefined();
+    });
+
+    it('falls back to HTTP <status> for a body without a message', () => {
+      for (const body of ['', 'Bad Gateway', '{"error_message":"x"}', '[1]', 'null']) {
+        const error = createHttpError('https://api.example.com/v1/x', 'GET', 502, {}, body);
+        expect(error.message).toBe('HTTP 502');
+        expect(error.apiMessage).toBeUndefined();
+        expect(error.validationErrors).toBeUndefined();
+      }
+    });
+
+    it('builds the message from the whole body even when bodyText is cut at 4 KB', () => {
+      const body = JSON.stringify({ message: 'Too long.', padding: 'x'.repeat(5000) });
+      const error = createHttpError('https://api.example.com/v1/x', 'POST', 400, {}, body);
+      expect(error.message).toBe('Too long.');
+      expect(error.apiMessage).toBeUndefined();
+    });
   });
 
   it('should serialize to JSON', () => {

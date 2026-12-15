@@ -126,7 +126,7 @@ export type SttSessionConfig = {
    * - but the session still pings it, so a connection that stops answering is
    * reported as lost rather than going unnoticed.
    *
-   * @see https://soniox.com/docs/stt/rt/stream-reconnect
+   * @see https://docs.soniox.com/stt/rt/stream-reconnect
    */
   enable_reconnect?: boolean | undefined;
 
@@ -486,7 +486,7 @@ export type RealtimeStreamFrame = {
    * connection took it over and this one is finished with. Every refused
    * reconnect is `reconnect_failed`, whatever the reason in `error_message`.
    *
-   * @see https://soniox.com/docs/api-reference/errors
+   * @see https://docs.soniox.com/api-reference/errors
    */
   error_type?: string | undefined;
 

@@ -35,6 +35,14 @@ const PACKAGE_CONFIGS = {
       'SonioxConcurrencyLimitsAPI',
       'SonioxUsageLogsAPI',
       'SonioxRealtimeApi',
+      'SonioxTtsApi',
+      'SonioxVoicesAPI',
+      'SonioxInteractionsAPI',
+      'SonioxInteraction',
+      'FileListResult',
+      'VoiceListResult',
+      'InteractionListResult',
+      'InteractionTranscriptResult',
       // Error classes — users catch these but don't construct them
       'SonioxError',
       'SonioxHttpError',
@@ -67,6 +75,15 @@ const PACKAGE_CONFIGS = {
       'Class.RealtimeSttSession.md',
       'Class.RealtimeSegmentBuffer.md',
       'Class.RealtimeUtteranceBuffer.md',
+      'Class.SonioxInteractionsAPI.md',
+      'Class.SonioxInteraction.md',
+      'Class.InteractionListResult.md',
+      'Class.InteractionTranscriptResult.md',
+      'Class.InteractionWebhookTools.md',
+      'Class.Conversation.md',
+      'Class.InteractionSession.md',
+      'Class.PacedAudioSink.md',
+      'Class.ReportedAudioSink.md',
       // Error classes
       'Class.SonioxError.md',
       'Class.SonioxHttpError.md',
@@ -86,6 +103,12 @@ const PACKAGE_CONFIGS = {
     internalAPIs: new Set([
       'Recording',
       // Error classes — users catch these but don't construct them
+      'SonioxError',
+      'SonioxHttpError',
+      'RealtimeError',
+      'ConnectionError',
+      'AbortError',
+      'StateError',
       'AudioPermissionError',
       'AudioDeviceError',
       'AudioUnavailableError',
@@ -133,12 +156,12 @@ function buildLinkMap(classFiles, typeFiles) {
   for (const f of classFiles) {
     const name = extractName(f);
     const slug = slugify(name);
-    map.set(basename(f), { target: 'classes', anchor: slug, classSlug: slug });
+    map.set(basename(f), { target: 'classes', anchor: slug, classSlug: slug, hidesConstructor: hidesConstructor(f) });
   }
   for (const f of typeFiles) {
     const name = extractName(f);
     const slug = slugify(name);
-    map.set(basename(f), { target: 'types', anchor: slug, typeSlug: slug });
+    map.set(basename(f), { target: 'types', anchor: typeAnchor(f, typeFiles), typeSlug: slug });
   }
   return map;
 }
@@ -148,6 +171,22 @@ function extractName(filePath) {
   const content = readFileSync(filePath, 'utf-8');
   const m = content.match(/^#\s+(?:~~)?(?:Class|Type Alias|Interface|Function):\s*(.+?)(?:~~)?$/m);
   return m ? m[1].trim() : basename(filePath, '.md');
+}
+
+/**
+ * The anchor of a section of types.mdx. A function can differ from a type only in case, such as
+ * `conversationPhase()` and `ConversationPhase`, and then needs an anchor of its own.
+ */
+function typeAnchor(filePath, typeFiles) {
+  const slug = slugify(extractName(filePath));
+  const isFunction = basename(filePath).startsWith('Function.');
+  const taken = typeFiles.some((f) => f !== filePath && slugify(extractName(f)) === slug);
+  return isFunction && taken ? `${slug}-function` : slug;
+}
+
+/** Whether the class's constructor is hidden. Generic parameters (`Foo\<T\>`) are not part of its name. */
+function hidesConstructor(filePath) {
+  return config.internalAPIs.has(extractName(filePath).replace(/\\?<.*$/, ''));
 }
 
 /** GitHub-flavored markdown slug */
@@ -176,7 +215,7 @@ function preProcess(content, filePath) {
   content = stripH2Section(content, 'Implements');
 
   // Strip constructors for internal API classes (users don't construct them)
-  if (config.internalAPIs.has(extractName(filePath))) {
+  if (hidesConstructor(filePath)) {
     content = stripH2Section(content, 'Constructors');
   }
 
@@ -195,7 +234,13 @@ function preProcess(content, filePath) {
 function rewriteLinks(content, linkMap) {
   return content.replace(/\[([^\]]*)\]\(([^)]+\.md)(?:#([^)]*))?\)/g, (_match, text, file, fragment) => {
     const entry = linkMap.get(file);
-    if (!entry) return _match;
+    if (!entry) {
+      // Constants have no section of their own
+      return file.startsWith('Variable.') ? text : _match;
+    }
+    if (fragment === 'constructor' && entry.hidesConstructor) {
+      return `[${text}](${entry.target}#${entry.anchor})`;
+    }
     // For class files, prefix method-level fragments with the class slug
     if (fragment && entry.classSlug) {
       return `[${text}](${entry.target}#${entry.classSlug}-${fragment})`;
@@ -207,6 +252,38 @@ function rewriteLinks(content, linkMap) {
     }
     return `[${text}](${entry.target}#${fragment || entry.anchor})`;
   });
+}
+
+/** Gives a row of a properties table an anchor, so links to the property land on it. */
+function addPropertyAnchor(line, slug) {
+  const m = line.match(/^\|\s+(?:~~)?`([^`]+)`/);
+  return m ? line.replace(/^\|\s+/, `| <a id="${slug}-${slugify(m[1])}"></a> `) : line;
+}
+
+/**
+ * Links within a class or type, such as `[start](#start)`, and links to a member can name an anchor
+ * that the consolidated page does not have, or has several times. Points each link at the anchor of
+ * the member in its own section, or at the section if the member has no anchor.
+ */
+function resolveAnchors(section, target, slug, anchors) {
+  return section.replace(/\]\((classes|types)?#([^)]+)\)/g, (match, page, fragment) => {
+    const link = (p, anchor) => `](${p === target && !page ? '' : p}#${anchor})`;
+    if (!page) {
+      const own = `${slug}-${slugify(fragment)}`;
+      return link(target, anchors[target].has(own) ? own : slug);
+    }
+    if (anchors[page].has(fragment)) return match;
+    // A member without an anchor: the longest section name that the fragment starts with
+    const owner = [...anchors[page]].filter((a) => fragment.startsWith(`${a}-`)).sort((a, b) => b.length - a.length)[0];
+    if (!owner) throw new Error(`No anchor ${page}#${fragment}, linked from ${target}#${slug}`);
+    return link(page, owner);
+  });
+}
+
+/** The anchors of a section: its heading, and every `<a id>` in it. */
+function sectionAnchors(section) {
+  const heading = section.match(/^## (.+)$/m);
+  return [...(heading ? [slugify(heading[1])] : []), ...[...section.matchAll(/<a id="([^"]+)">/g)].map((m) => m[1])];
 }
 
 function cleanUp(content) {
@@ -232,9 +309,13 @@ function processClassFile(filePath, linkMap) {
   const lines = content.split('\n');
   let classSlug = '';
   let firstH2 = false;
+  let inProperties = false;
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(/^(#{2,6})\s+(.+)$/);
-    if (!m) continue;
+    if (!m) {
+      if (inProperties) lines[i] = addPropertyAnchor(lines[i], classSlug);
+      continue;
+    }
     const level = m[1].length;
     const text = m[2];
 
@@ -245,6 +326,7 @@ function processClassFile(filePath, linkMap) {
       continue;
     }
 
+    inProperties = level === 2 && text === 'Properties';
     if (level === 2) {
       if (STRIP_H2.has(text)) {
         lines[i] = ''; // remove group headings
@@ -285,19 +367,15 @@ function processTypeFile(filePath, linkMap) {
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(/^(#{2,6})\s+(.+)$/);
     if (!m) {
-      if (inProperties) {
-        const propertyMatch = lines[i].match(/^\|\s+(?:~~)?`([^`]+)`/);
-        if (propertyMatch) {
-          const anchor = `${typeSlug}-${slugify(propertyMatch[1])}`;
-          lines[i] = lines[i].replace(/^\|\s+/, `| <a id="${anchor}"></a> `);
-        }
-      }
+      if (inProperties) lines[i] = addPropertyAnchor(lines[i], typeSlug);
       continue;
     }
 
     if (!firstH2 && m[1].length === 2) {
       firstH2 = true;
       typeSlug = slugify(m[2]);
+      const anchor = linkMap.get(basename(filePath)).anchor;
+      if (anchor !== typeSlug) lines[i] = `<a id="${anchor}"></a>\n\n${lines[i]}`;
       continue;
     }
     inProperties = m[1].length === 2 && m[2] === 'Properties';
@@ -337,7 +415,18 @@ for (const f of classFiles) {
 
 // ── Build classes.mdx ───────────────────────────────────────────────────────
 
-const classSections = orderedClassFiles.map((f) => processClassFile(f, linkMap));
+const orderedTypeFiles = [...typeAliasFiles.sort(), ...interfaceFiles.sort(), ...functionFiles.sort()];
+const rawClassSections = orderedClassFiles.map((f) => processClassFile(f, linkMap));
+const rawTypeSections = orderedTypeFiles.map((f) => processTypeFile(f, linkMap));
+
+const anchors = {
+  classes: new Set(rawClassSections.flatMap(sectionAnchors)),
+  types: new Set(rawTypeSections.flatMap(sectionAnchors)),
+};
+const resolve = (target) => (section) =>
+  resolveAnchors(section, target, slugify(section.match(/^## (.+)$/m)[1]), anchors);
+
+const classSections = rawClassSections.map(resolve('classes'));
 
 const classesContent = `---
 title: "Classes"
@@ -349,8 +438,7 @@ ${classSections.join('\n\n---\n\n')}
 
 // ── Build types.mdx ─────────────────────────────────────────────────────────
 
-const orderedTypeFiles = [...typeAliasFiles.sort(), ...interfaceFiles.sort(), ...functionFiles.sort()];
-const typeSections = orderedTypeFiles.map((f) => processTypeFile(f, linkMap));
+const typeSections = rawTypeSections.map(resolve('types'));
 
 const typesContent = `---
 title: "Types"

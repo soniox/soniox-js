@@ -35,7 +35,7 @@ async function singleStream({ text, voice, model, language, audioFormat, sampleR
   console.log(`  Voice: ${voice}, Model: ${model}, Language: ${language}, Format: ${audioFormat}`);
 
   // Open a single-stream WebSocket TTS connection.
-  // See: soniox.com/docs/tts/rt/real-time-synthesis
+  // See: docs.soniox.com/tts/rt/real-time-synthesis
   const stream = await client.realtime.tts({
     voice,
     model,

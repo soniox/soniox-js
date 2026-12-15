@@ -18,9 +18,12 @@ export default [
       '**/*.config.js',
       '**/tsdown.config.ts',
       'scripts/**',
+      'private/**',
       'examples/**/*.jsx',
       'examples/**/*.js',
       'generated/**',
+      // Browser scripts of the e2e harness, served as they are.
+      'e2e/page/**',
     ],
   },
   ...tseslint.configs.recommendedTypeChecked,
@@ -92,6 +95,51 @@ export default [
       '@typescript-eslint/prefer-promise-reject-errors': 'off',
       'import/no-unresolved': 'off',
       'no-console': 'off',
+      'prefer-const': 'error',
+      'no-var': 'error',
+    },
+  },
+  {
+    // Browser tests (Playwright) and their mock server.
+    files: ['e2e/**/*.ts'],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: {
+        project: './e2e/tsconfig.json',
+        tsconfigRootDir: __dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-return': 'off',
+      'import/no-unresolved': 'off',
+      'no-console': 'off',
+    },
+  },
+  {
+    // AudioWorklet processors: plain JS, embedded by scripts/embed-worklets.mjs.
+    files: ['packages/*/src/**/*.worklet.js'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      sourceType: 'script',
+      globals: {
+        AudioWorkletProcessor: 'readonly',
+        registerProcessor: 'readonly',
+        sampleRate: 'readonly',
+        currentFrame: 'readonly',
+        currentTime: 'readonly',
+      },
+    },
+    rules: {
+      ...tseslint.configs.disableTypeChecked.rules,
+      'no-undef': 'error',
+      'no-console': 'error',
       'prefer-const': 'error',
       'no-var': 'error',
     },

@@ -12,4 +12,4 @@ Official Soniox SDKs
 
 ## Documentation
 
-- [Soniox Documentation](https://soniox.com/docs)
+- [Soniox Documentation](https://docs.soniox.com)

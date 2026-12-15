@@ -7,6 +7,8 @@ import type {
   UsageSummaryResponse,
 } from '../types/public/index.js';
 
+import { nextCursor } from './pagination.js';
+
 /**
  * Result set for usage log listing.
  */
@@ -27,7 +29,7 @@ export class UsageLogListResult implements AsyncIterable<SonioxUsageLog> {
     private readonly _options: ListUsageLogsOptions
   ) {
     this.usage_logs = initialResponse.usage_logs;
-    this.next_page_cursor = initialResponse.next_page_cursor;
+    this.next_page_cursor = nextCursor(initialResponse);
   }
 
   /**
@@ -75,7 +77,7 @@ export class UsageLogListResult implements AsyncIterable<SonioxUsageLog> {
         yield usageLog;
       }
 
-      cursor = response.data.next_page_cursor;
+      cursor = nextCursor(response.data);
     }
   }
 }

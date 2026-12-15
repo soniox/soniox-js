@@ -2,7 +2,8 @@
  * Browser microphone audio source using getUserMedia + MediaRecorder
  */
 
-import { AudioDeviceError, AudioPermissionError, AudioUnavailableError } from './errors.js';
+import { AudioUnavailableError } from './errors.js';
+import { acquireMicrophoneStream } from './media-stream.js';
 import type { AudioSource, AudioSourceHandlers } from './types.js';
 
 const DEFAULT_TIMESLICE_MS = 60;
@@ -103,23 +104,7 @@ export class MicrophoneSource implements AudioSource {
     }
 
     // Request microphone access
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: this.constraints });
-    } catch (err) {
-      if (err instanceof DOMException) {
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          throw new AudioPermissionError('Microphone access denied by user', err);
-        }
-        if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-          throw new AudioDeviceError('No microphone found', err);
-        }
-        if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
-          throw new AudioDeviceError('Microphone is already in use or not readable', err);
-        }
-      }
-      throw new AudioUnavailableError(err instanceof Error ? err.message : 'Failed to access microphone', err);
-    }
+    const stream = await acquireMicrophoneStream(this.constraints);
 
     // A newer start() or stop() was called while we were awaiting getUserMedia.
     // Release the stream we just acquired to avoid orphaning it.

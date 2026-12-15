@@ -40,6 +40,14 @@ jobs:
       - name: Format check
         run: npm run format:check
 
+      - name: Generated Interactions types are up to date
+        if: hashFiles('private/package.json') != ''
+        run: |
+          npm ci --prefix private
+          npm run --prefix private generate:interactions:check
+          npm run --prefix private generate:interactions-rest:check
+          npm run --prefix private test:generators
+
   test:
     name: Test
     runs-on: ubuntu-latest
@@ -79,3 +87,55 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  e2e:
+    # The hermetic browser tier: the built @soniox/client in real browsers, against the mock server in e2e/server.
+    # See e2e/README.md.
+    name: E2E (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    # WebKit has not run green on the runner yet: the WebKitGTK build we tried freezes on
+    # audioWorklet.addModule(), so the job only reports until its first green run. Then remove this line.
+    continue-on-error: ${{ matrix.browser == 'webkit' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
+
+      - name: Install
+        run: npm ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      # Firefox and WebKit cannot start an AudioContext without an audio device. A null sink gives them one.
+      - name: Start a null audio sink
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=null
+          pactl set-default-sink null
+
+      - name: Build
+        run: npm run build
+
+      - name: E2E
+        run: npx playwright test -c e2e/playwright.config.ts --project=${{ matrix.browser }}
+
+      - name: Upload the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.browser }}
+          path: test-results/e2e
+          retention-days: 7

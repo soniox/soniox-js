@@ -22,6 +22,19 @@ export type HttpErrorCode = 'network_error' | 'timeout' | 'aborted' | 'http_erro
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
 
 /**
+ * One problem with a field of a REST request, from the `validation_errors` of
+ * the API's error response.
+ */
+export interface HttpValidationError {
+  /** The type of the problem, such as `missing` or `value_error`. The set is open. */
+  error_type?: string;
+  /** The path of the field with the problem, such as `tools.0.name`. */
+  location?: string;
+  /** A human-readable explanation of the problem. */
+  message: string;
+}
+
+/**
  * Error details for SonioxHttpError
  */
 export interface HttpErrorDetails {

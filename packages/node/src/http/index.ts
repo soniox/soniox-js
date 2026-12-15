@@ -22,6 +22,7 @@ export type {
   HttpErrorCode,
   HttpErrorDetails,
   HttpMethod,
+  HttpValidationError,
   RealtimeErrorCode,
   SonioxErrorCode,
 } from '../types/public/errors.js';

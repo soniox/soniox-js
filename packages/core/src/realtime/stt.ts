@@ -14,6 +14,7 @@ import type {
 } from '../types/realtime.js';
 
 import { AsyncEventQueue } from './async-queue.js';
+import { toUint8Array } from './audio-codec.js';
 import { handshakeAuthArg } from './auth.js';
 import { TypedEmitter } from './emitter.js';
 import { AbortError, BadRequestError, ConnectionError, StateError, mapErrorResponse } from './errors.js';
@@ -44,18 +45,6 @@ const DEFAULT_IDLE_TIMEOUT_MS = 20000;
 // 1000 ends the stream; a connection we leave behind gets 4000
 const NORMAL_CLOSE_CODE = 1000;
 const ABANDONED_CLOSE_CODE = 4000;
-
-/**
- * Convert audio data to Uint8Array
- * Handles Uint8Array and ArrayBuffer
- */
-function toUint8Array(data: AudioData): Uint8Array {
-  if (data instanceof ArrayBuffer) {
-    return new Uint8Array(data);
-  }
-
-  return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-}
 
 /**
  * Build the configuration message to send after WebSocket connection

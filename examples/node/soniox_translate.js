@@ -42,7 +42,7 @@ function getTranslateOptions(mode, audioUrl, audioPath, languages) {
 
   const baseOptions = {
     // Identify each speaker. Each token will include a "speaker" field.
-    // See: soniox.com/docs/stt/concepts/speaker-diarization
+    // See: docs.soniox.com/stt/concepts/speaker-diarization
     enable_speaker_diarization: true,
 
     // Optional identifier to track this request (client-defined).
@@ -58,7 +58,7 @@ function getTranslateOptions(mode, audioUrl, audioPath, languages) {
   }
 
   // Translation mode.
-  // See: soniox.com/docs/stt/rt/real-time-translation#translation-modes
+  // See: docs.soniox.com/stt/rt/real-time-translation#translation-modes
   if (mode === 'to') {
     return { ...baseOptions, to: languages.to };
   }

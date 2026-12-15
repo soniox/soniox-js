@@ -9,7 +9,14 @@ export type { SonioxRegion, SonioxConnectionConfig, ResolvedConnectionConfig } f
 export { resolveConnectionConfig } from '@soniox/core';
 
 // Error types
-export type { HttpErrorCode, HttpErrorDetails, HttpMethod, RealtimeErrorCode, SonioxErrorCode } from './errors.js';
+export type {
+  HttpErrorCode,
+  HttpErrorDetails,
+  HttpMethod,
+  HttpValidationError,
+  RealtimeErrorCode,
+  SonioxErrorCode,
+} from './errors.js';
 
 export type {
   HttpClient,
@@ -126,6 +133,76 @@ export type {
   UsageSummaryEntry,
   UsageSummaryResponse,
 } from './usage-logs.js';
+
+// Import and re-export Interactions API types
+export type {
+  CreateInteractionGrantPayload,
+  AgentAudioFormat,
+  AgentAudioReporter,
+  AgentAudioSink,
+  PacedAudioSinkOptions,
+  ReportedAudioSinkOptions,
+  ConversationAppStateContent,
+  ConversationAppStateErrorReason,
+  ConversationAppStateManager,
+  ConversationAppStateOptions,
+  ConversationAppStateRow,
+  ConversationAppStateView,
+  ConversationConnectTarget,
+  ConversationEvents,
+  ConversationOptions,
+  ConversationEndInfo,
+  ConversationLogEntry,
+  ConversationLoggedAudioMessage,
+  ConversationLogOptions,
+  ConversationLogStore,
+  ConversationPlaybackChoice,
+  ConversationSnapshot,
+  ConversationStopOptions,
+  ConversationStopWhenQuietOptions,
+  ConversationPhase,
+  ConversationStatus,
+  ConversationTranscriptItem,
+  ConversationTranscriptAgentOutput,
+  ConversationTranscriptEvent,
+  ConversationTranscriptInterruption,
+  ConversationTranscriptItemBase,
+  ConversationTranscriptToolCall,
+  ConversationTranscriptToolResult,
+  ConversationTranscriptUserInput,
+  ConversationToolCallContext,
+  ConversationToolHandler,
+  ConversationToolHandlers,
+  InferJsonSchema,
+  ToolHandlersFor,
+  TypedFunctionTool,
+  DeleteInteractionOptions,
+  GetInteractionTranscriptOptions,
+  InteractionAppState,
+  InteractionClientGrant,
+  InteractionIdentifier,
+  InteractionIteratedMessage,
+  InteractionJoinGrant,
+  InteractionRequestOptions,
+  InteractionServerError,
+  InteractionServerMessageOf,
+  InteractionSessionError,
+  InteractionSessionEvents,
+  InteractionSessionOptions,
+  InteractionConnectionHealth,
+  InteractionTransport,
+  InteractionWebRtcOptions,
+  InteractionSessionState,
+  InteractionStart,
+  InteractionToolResultOutcome,
+  InteractionUnknownMessage,
+  ListInteractionsOptions,
+  ResumeInteractionGrantOptions,
+  ResumeInteractionOptions,
+  SonioxInteractionData,
+} from './interactions.js';
+
+export type * from './interactions-wire.js';
 
 // Import and re-export Webhooks types
 export type {
@@ -247,6 +324,14 @@ export type RealtimeOptions = {
   tts_ws_url?: string | undefined;
 
   /**
+   * Interactions WebSocket URL, for creating or resuming an interaction over
+   * the WebSocket with `client.realtime.interactionSession()`.
+   * Falls back to SONIOX_INTERACTIONS_WS_URL environment variable,
+   * then to 'wss://interactions-rt.soniox.com/v1/interactions-websocket'.
+   */
+  interactions_ws_url?: string | undefined;
+
+  /**
    * Default TTS connection options (keepalive interval, connect timeout).
    */
   tts_connection_options?: TtsConnectionOptions | undefined;
@@ -293,7 +378,7 @@ export type SonioxNodeClientOptions = {
    * Shorthand for `base_domain: '{region}.soniox.com'`.
    * `base_domain` takes precedence when both are provided.
    *
-   * @see https://soniox.com/docs/stt/data-residency
+   * @see https://docs.soniox.com/data-residency
    */
   region?: SonioxRegion | undefined;
 

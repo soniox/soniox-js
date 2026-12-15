@@ -1002,7 +1002,11 @@ describe('RealtimeSttSession stream reconnect', () => {
       });
 
       ws.close('server_crash');
-      await jest.advanceTimersByTimeAsync(10000);
+      // The last attempt starts inside the 8000 ms window and lasts at most
+      // MIN_RECONNECT_ATTEMPT_MS past it; the jittered backoff after it adds up
+      // to MAX_RECONNECT_BACKOFF_MS, so the error comes before 11000 ms. The
+      // stranded stream is closed CLOSE_DIAL_TIMEOUT_MS after that.
+      await jest.advanceTimersByTimeAsync(12000);
 
       expect(dialsWhenReported).toBeGreaterThan(0);
       expect(MockWebSocket.instances).toHaveLength(dialsWhenReported);

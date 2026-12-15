@@ -2,7 +2,7 @@
 
 Official Soniox React SDK for React, React Native and Next.js
 
-[Full React SDK Documentation](https://soniox.com/docs/stt/SDKs/react-SDK)
+[Full React SDK Documentation](https://docs.soniox.com/sdk/react-SDK)
 
 ## Installation
 
@@ -71,4 +71,4 @@ replaces a dropped one - because text sent then would land beside the wrong
 audio. A stream that is being taken over keeps its session, so the text is kept
 with the audio around it.
 
-For the full documentation please go to our docs: [Full React SDK Documentation](https://soniox.com/docs/stt/SDKs/react-SDK)
+For the full documentation please go to our docs: [Full React SDK Documentation](https://docs.soniox.com/sdk/react-SDK)

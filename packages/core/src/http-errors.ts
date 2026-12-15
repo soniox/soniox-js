@@ -7,7 +7,7 @@
  */
 
 import { SonioxError } from './errors.js';
-import type { HttpErrorCode, HttpErrorDetails, HttpMethod } from './types/errors.js';
+import type { HttpErrorCode, HttpErrorDetails, HttpMethod, HttpValidationError } from './types/errors.js';
 
 /** Maximum body text length to include in error details (4KB) */
 const MAX_BODY_TEXT_LENGTH = 4096;
@@ -37,6 +37,40 @@ export class SonioxHttpError extends SonioxError {
     this.method = details.method;
     this.headers = details.headers;
     this.bodyText = details.bodyText;
+  }
+
+  /**
+   * The API's machine-readable `error_type` from the response body, when it has
+   * one (for example `interaction_in_progress`). Branch on this, not on `message`.
+   */
+  get errorType(): string | undefined {
+    if (this.bodyText === undefined) return undefined;
+    try {
+      const type = (JSON.parse(this.bodyText) as { error_type?: unknown } | null)?.error_type;
+      return typeof type === 'string' ? type : undefined;
+    } catch {
+      // A body cut at 4 KB is no longer JSON. The top-level `error_type` comes
+      // before `validation_errors`, whose items have their own.
+      return /"error_type"\s*:\s*"([^"]+)"/.exec(this.bodyText)?.[1];
+    }
+  }
+
+  /**
+   * The API's human-readable `message` from the response body, when it has one.
+   * The text may change between releases; branch on {@link errorType} instead.
+   */
+  get apiMessage(): string | undefined {
+    const body = parseBody(this.bodyText);
+    return typeof body?.message === 'string' ? body.message : undefined;
+  }
+
+  /**
+   * The API's `validation_errors` from the response body (one item per problem
+   * with a field of the request), when it has them. Undefined when the body has
+   * none or was cut at 4 KB.
+   */
+  get validationErrors(): HttpValidationError[] | undefined {
+    return readValidationErrors(parseBody(this.bodyText));
   }
 
   /**
@@ -121,13 +155,46 @@ export function createHttpError(
   const cappedBody = truncateBodyText(bodyText);
   return new SonioxHttpError({
     code: 'http_error',
-    message: `HTTP ${statusCode}`,
+    message: httpErrorMessage(statusCode, parseBody(bodyText)),
     url,
     method,
     statusCode,
     headers,
     bodyText: cappedBody,
   });
+}
+
+type ErrorBody = { message?: unknown; validation_errors?: unknown };
+
+function parseBody(bodyText: string | undefined): ErrorBody | undefined {
+  if (bodyText === undefined) return undefined;
+  try {
+    const body: unknown = JSON.parse(bodyText);
+    return body !== null && typeof body === 'object' && !Array.isArray(body) ? body : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function readValidationErrors(body: ErrorBody | undefined): HttpValidationError[] | undefined {
+  if (!Array.isArray(body?.validation_errors)) return undefined;
+  return body.validation_errors.filter(
+    (item): item is HttpValidationError =>
+      item !== null && typeof item === 'object' && typeof (item as { message?: unknown }).message === 'string'
+  );
+}
+
+/**
+ * The message of an `http_error`: the API's `message`, followed by
+ * `location: message` for each validation error; `HTTP <status>` when the body
+ * has neither.
+ */
+function httpErrorMessage(statusCode: number, body: ErrorBody | undefined): string {
+  const message = typeof body?.message === 'string' && body.message !== '' ? body.message : `HTTP ${statusCode}`;
+  const problems = (readValidationErrors(body) ?? []).map((item) =>
+    item.location ? `${item.location}: ${item.message}` : item.message
+  );
+  return problems.length > 0 ? `${message} (${problems.join('; ')})` : message;
 }
 
 /**
