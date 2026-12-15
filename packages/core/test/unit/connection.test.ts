@@ -13,6 +13,7 @@ describe('resolveConnectionConfig', () => {
         stt_ws_url: 'wss://stt-rt.soniox.com/transcribe-websocket',
         tts_api_url: 'https://tts-rt.soniox.com',
         tts_ws_url: 'wss://tts-rt.soniox.com/tts-websocket',
+        interactions_ws_url: 'wss://interactions-rt.soniox.com/v1/interactions-websocket',
         stt_defaults: {},
         tts_defaults: {},
         session_defaults: {},
@@ -30,6 +31,7 @@ describe('resolveConnectionConfig', () => {
         stt_ws_url: 'wss://stt-rt.eu.soniox.com/transcribe-websocket',
         tts_api_url: 'https://tts-rt.eu.soniox.com',
         tts_ws_url: 'wss://tts-rt.eu.soniox.com/tts-websocket',
+        interactions_ws_url: 'wss://interactions-rt.eu.soniox.com/v1/interactions-websocket',
         stt_defaults: {},
         tts_defaults: {},
         session_defaults: {},
@@ -45,6 +47,7 @@ describe('resolveConnectionConfig', () => {
         stt_ws_url: 'wss://stt-rt.jp.soniox.com/transcribe-websocket',
         tts_api_url: 'https://tts-rt.jp.soniox.com',
         tts_ws_url: 'wss://tts-rt.jp.soniox.com/tts-websocket',
+        interactions_ws_url: 'wss://interactions-rt.jp.soniox.com/v1/interactions-websocket',
         stt_defaults: {},
         tts_defaults: {},
         session_defaults: {},
@@ -60,6 +63,7 @@ describe('resolveConnectionConfig', () => {
         stt_ws_url: 'wss://stt-rt.in.soniox.com/transcribe-websocket',
         tts_api_url: 'https://tts-rt.in.soniox.com',
         tts_ws_url: 'wss://tts-rt.in.soniox.com/tts-websocket',
+        interactions_ws_url: 'wss://interactions-rt.in.soniox.com/v1/interactions-websocket',
         stt_defaults: {},
         tts_defaults: {},
         session_defaults: {},
@@ -88,6 +92,17 @@ describe('resolveConnectionConfig', () => {
 
       expect(result.api_domain).toBe('https://api.eu.soniox.com');
       expect(result.stt_ws_url).toBe('wss://custom-ws.example.com/transcribe-websocket');
+    });
+
+    it('should use explicit interactions_ws_url over region default', () => {
+      const result = resolveConnectionConfig({
+        api_key: apiKey,
+        region: 'eu',
+        interactions_ws_url: 'wss://custom-interactions.example.com/v1/interactions-websocket',
+      });
+
+      expect(result.interactions_ws_url).toBe('wss://custom-interactions.example.com/v1/interactions-websocket');
+      expect(result.tts_ws_url).toBe('wss://tts-rt.eu.soniox.com/tts-websocket');
     });
 
     it('should use both explicit overrides over region defaults', () => {
@@ -152,6 +167,7 @@ describe('resolveConnectionConfig', () => {
         stt_ws_url: 'wss://stt-rt.asia.soniox.com/transcribe-websocket',
         tts_api_url: 'https://tts-rt.asia.soniox.com',
         tts_ws_url: 'wss://tts-rt.asia.soniox.com/tts-websocket',
+        interactions_ws_url: 'wss://interactions-rt.asia.soniox.com/v1/interactions-websocket',
         stt_defaults: {},
         tts_defaults: {},
         session_defaults: {},
@@ -180,6 +196,7 @@ describe('resolveConnectionConfig', () => {
         stt_ws_url: 'wss://stt-rt.custom.example.com/transcribe-websocket',
         tts_api_url: 'https://tts-rt.custom.example.com',
         tts_ws_url: 'wss://tts-rt.custom.example.com/tts-websocket',
+        interactions_ws_url: 'wss://interactions-rt.custom.example.com/v1/interactions-websocket',
         stt_defaults: {},
         tts_defaults: {},
         session_defaults: {},

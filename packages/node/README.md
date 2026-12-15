@@ -2,7 +2,7 @@
 
 Official Soniox SDK for Node
 
-[Full Node SDK Documentation](https://soniox.com/docs/stt/SDKs/node-SDK)
+[Full Node SDK Documentation](https://docs.soniox.com/sdk/node-SDK)
 
 ## Installation
 
@@ -25,15 +25,16 @@ const client = new SonioxNodeClient({
 `SonioxNodeClient` reads the following environment variables when the
 corresponding constructor option is not provided:
 
-| Variable              | Maps to option         | Notes                                                          |
-| --------------------- | ---------------------- | -------------------------------------------------------------- |
-| `SONIOX_API_KEY`      | `api_key`              | Required if `api_key` is not passed explicitly.                |
-| `SONIOX_REGION`       | `region`               | Only `'eu'`, `'jp'` and `'in'` are defined; US is the default. |
-| `SONIOX_BASE_DOMAIN`  | `base_domain`          | Overrides `region` and forms the default hosts.                |
-| `SONIOX_API_BASE_URL` | `base_url`             | Overrides the REST API host (e.g. `https://api.soniox.com`).   |
-| `SONIOX_WS_URL`       | `realtime.ws_base_url` | Overrides the STT realtime WebSocket URL.                      |
-| `SONIOX_TTS_API_URL`  | `tts_api_url`          | Overrides the REST TTS host.                                   |
-| `SONIOX_TTS_WS_URL`   | `realtime.tts_ws_url`  | Overrides the TTS realtime WebSocket URL.                      |
+| Variable                     | Maps to option                 | Notes                                                          |
+| ---------------------------- | ------------------------------ | -------------------------------------------------------------- |
+| `SONIOX_API_KEY`             | `api_key`                      | Required if `api_key` is not passed explicitly.                |
+| `SONIOX_REGION`              | `region`                       | Only `'eu'`, `'jp'` and `'in'` are defined; US is the default. |
+| `SONIOX_BASE_DOMAIN`         | `base_domain`                  | Overrides `region` and forms the default hosts.                |
+| `SONIOX_API_BASE_URL`        | `base_url`                     | Overrides the REST API host (e.g. `https://api.soniox.com`).   |
+| `SONIOX_WS_URL`              | `realtime.ws_base_url`         | Overrides the STT realtime WebSocket URL.                      |
+| `SONIOX_TTS_API_URL`         | `tts_api_url`                  | Overrides the REST TTS host.                                   |
+| `SONIOX_TTS_WS_URL`          | `realtime.tts_ws_url`          | Overrides the TTS realtime WebSocket URL.                      |
+| `SONIOX_INTERACTIONS_WS_URL` | `realtime.interactions_ws_url` | Overrides the Interactions WebSocket URL.                      |
 
 Resolution precedence for every setting is:
 
@@ -45,7 +46,11 @@ Resolution precedence for every setting is:
 ## Error handling
 
 REST calls (including REST TTS) throw `SonioxHttpError` on non-2xx
-responses, network failures, and aborted requests.
+responses, network failures, and aborted requests. For a non-2xx response,
+`message` is the API's message, followed by the `location: message` of each
+validation error (`HTTP <status>` when the body has none), `statusCode` is the
+status, and `errorType`, `apiMessage` and `validationErrors` read the response
+body.
 
 ```typescript
 import { SonioxNodeClient, SonioxHttpError } from '@soniox/node';
@@ -192,4 +197,4 @@ Text-to-Speech. Soniox TTS drops emoji and collapses whitespace, but passes
 markdown, SSML and expression tags like `[laughs]` through untouched, so stripping
 those is yours to do on the way in. See `examples/node/soniox_agent_text.js`.
 
-For the full documentation please go to our docs: [Full Node SDK Documentation](https://soniox.com/docs/stt/SDKs/node-SDK)
+For the full documentation please go to our docs: [Full Node SDK Documentation](https://docs.soniox.com/sdk/node-SDK)

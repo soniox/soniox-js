@@ -51,7 +51,7 @@ export type ReconnectOptions = {
    * Recover from a dropped connection instead of ending the recording.
    *
    * The recording first tries to continue the same stream, by asking for
-   * [stream reconnect](https://soniox.com/docs/stt/rt/stream-reconnect) in the
+   * [stream reconnect](https://docs.soniox.com/stt/rt/stream-reconnect) in the
    * start request (unless `enable_reconnect` is set explicitly): when the
    * server grants it, a drop is repaired underneath - one transcript, the same
    * speakers, one bill - and `reconnected` says `resumed: true`. Starting a

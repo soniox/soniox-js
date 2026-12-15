@@ -23,6 +23,29 @@ export { SonioxModelsAPI } from './async/models.js';
 export { SonioxWebhooksAPI } from './async/webhooks.js';
 export { SonioxAuthAPI } from './async/auth.js';
 export { SonioxUsageLogsAPI, UsageLogListResult } from './async/usage-logs.js';
+export {
+  SonioxInteractionsAPI,
+  SonioxInteraction,
+  InteractionListResult,
+  InteractionTranscriptResult,
+  toClientGrant,
+} from './async/interactions.js';
+
+// Interaction webhook tools
+export {
+  InteractionWebhookTools,
+  InteractionToolError,
+  signWebhookToolToken,
+  verifyWebhookToolToken,
+} from './webhooks/index.js';
+export type {
+  WebhookRequestHeaders,
+  InteractionWebhookToolContext,
+  InteractionWebhookToolDefinition,
+  InteractionWebhookToolsOptions,
+  InteractionWebhookToolsRequest,
+  InteractionWebhookToolsResponse,
+} from './webhooks/index.js';
 
 // Translation helper
 export { translateFromTranscript } from './async/translation.js';
@@ -30,11 +53,40 @@ export { translateFromTranscript } from './async/translation.js';
 // Real-time API
 export {
   SonioxRealtimeApi,
+  connectConversation,
+  connectTargetFromGrant,
+  defineFunctionTool,
+  defineToolHandlers,
+  omnioActTool,
+  omnioFillTool,
+  omnioLookTool,
+  omnioShowTool,
+  omnioUiTools,
+  toolHandlersFor,
+  conversationPhase,
+  isConversationActive,
+  isConversationStopping,
+  canStartConversation,
   RealtimeSttSession,
   RealtimeTtsConnection,
   RealtimeTtsStream,
+  InteractionSession,
+  Conversation,
+  ConversationAppStateError,
+  PacedAudioSink,
+  ReportedAudioSink,
+  MAX_AUDIO_MESSAGE_BYTES,
+  INTERACTION_CLIENT_MESSAGE_TYPES,
+  INTERACTION_SERVER_MESSAGE_TYPES,
+  isInteractionServerError,
+  resolveInteractionWsUrl,
   RealtimeSegmentBuffer,
   RealtimeUtteranceBuffer,
+} from './realtime/index.js';
+export type {
+  ConnectConversationListeners,
+  ConnectConversationOptions,
+  ConnectConversationStart,
 } from './realtime/index.js';
 
 // Errors — HTTP
@@ -59,6 +111,7 @@ export type {
   RealtimeErrorCode,
   HttpMethod,
   HttpErrorDetails,
+  HttpValidationError,
 } from './types/public/index.js';
 
 // Public types — Client & HTTP
@@ -84,6 +137,72 @@ export type {
   ConcurrentStreamsHistoryPeriodSec,
   ConcurrentStreamsHistoryResponse,
   GetConcurrentStreamsHistoryOptions,
+} from './types/public/index.js';
+
+// Public types — Interactions
+export type {
+  AgentAudioFormat,
+  AgentAudioReporter,
+  AgentAudioSink,
+  InteractionClientGrant,
+  PacedAudioSinkOptions,
+  ReportedAudioSinkOptions,
+  ConversationAppStateContent,
+  ConversationAppStateErrorReason,
+  ConversationAppStateManager,
+  ConversationAppStateOptions,
+  ConversationAppStateRow,
+  ConversationAppStateView,
+  ConversationConnectTarget,
+  ConversationEvents,
+  ConversationOptions,
+  ConversationEndInfo,
+  ConversationLogEntry,
+  ConversationLoggedAudioMessage,
+  ConversationLogOptions,
+  ConversationLogStore,
+  ConversationPlaybackChoice,
+  ConversationSnapshot,
+  ConversationStopOptions,
+  ConversationStopWhenQuietOptions,
+  ConversationPhase,
+  ConversationStatus,
+  ConversationTranscriptItem,
+  ConversationTranscriptAgentOutput,
+  ConversationTranscriptEvent,
+  ConversationTranscriptInterruption,
+  ConversationTranscriptItemBase,
+  ConversationTranscriptToolCall,
+  ConversationTranscriptToolResult,
+  ConversationTranscriptUserInput,
+  ConversationToolCallContext,
+  ConversationToolHandler,
+  ConversationToolHandlers,
+  InferJsonSchema,
+  ToolHandlersFor,
+  TypedFunctionTool,
+  DeleteInteractionOptions,
+  GetInteractionTranscriptOptions,
+  InteractionAppState,
+  InteractionIdentifier,
+  InteractionIteratedMessage,
+  InteractionJoinGrant,
+  InteractionRequestOptions,
+  ResumeInteractionOptions,
+  InteractionServerError,
+  InteractionServerMessageOf,
+  InteractionSessionError,
+  InteractionSessionEvents,
+  InteractionSessionOptions,
+  InteractionConnectionHealth,
+  InteractionTransport,
+  InteractionWebRtcOptions,
+  InteractionSessionState,
+  InteractionStart,
+  InteractionToolResultOutcome,
+  InteractionUnknownMessage,
+  ListInteractionsOptions,
+  SonioxInteractionData,
 } from './types/public/index.js';
 
 // Public types — Files
@@ -239,3 +358,6 @@ export type {
   TtsVoice,
   TtsVoiceGender,
 } from './types/public/index.js';
+
+// Interactions WebSocket messages, REST bodies and their building blocks
+export type * from './types/public/interactions-wire.js';

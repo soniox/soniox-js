@@ -2,7 +2,7 @@
 
 Official Soniox Web SDK for client-side applications.
 
-[Full Web SDK Documentation](https://soniox.com/docs/stt/SDKs/web-sdk)
+[Full Web SDK Documentation](https://docs.soniox.com/sdk/web-SDK)
 
 ## Installation
 
@@ -28,7 +28,11 @@ const client = new SonioxClient({
 ## Error handling
 
 REST TTS and other HTTP-backed calls throw `SonioxHttpError` on non-2xx
-responses, network failures, and aborted requests.
+responses, network failures, and aborted requests. For a non-2xx response,
+`message` is the API's message, followed by the `location: message` of each
+validation error (`HTTP <status>` when the body has none), `statusCode` is the
+status, and `errorType`, `apiMessage` and `validationErrors` read the response
+body.
 
 ```typescript
 import { SonioxClient, SonioxHttpError } from '@soniox/client';
@@ -112,4 +116,4 @@ Agent text is recognition context, not a substitute for echo cancellation: keep
 prefer speakers plus the platform's canceller over feeding the agent's audio
 back in. See `examples/javascript` for a working loop.
 
-For the full documentation please go to our docs: [Full Web SDK Documentation](https://soniox.com/docs/stt/SDKs/web-sdk)
+For the full documentation please go to our docs: [Full Web SDK Documentation](https://docs.soniox.com/sdk/web-SDK)

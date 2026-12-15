@@ -11,6 +11,7 @@ import type {
   UploadFileOptions,
 } from '../types/public/index.js';
 
+import { nextCursor } from './pagination.js';
 import { resolveUploadInput } from './upload-input.js';
 
 /**
@@ -105,7 +106,7 @@ export class FileListResult implements AsyncIterable<SonioxFile> {
     private readonly _signal: AbortSignal | undefined = undefined
   ) {
     this.files = initialResponse.files.map((data) => new SonioxFile(data, _http));
-    this.next_page_cursor = initialResponse.next_page_cursor;
+    this.next_page_cursor = nextCursor(initialResponse);
   }
 
   /**
@@ -153,7 +154,7 @@ export class FileListResult implements AsyncIterable<SonioxFile> {
         yield new SonioxFile(data, this._http);
       }
 
-      cursor = response.data.next_page_cursor;
+      cursor = nextCursor(response.data);
     }
   }
 }

@@ -121,6 +121,12 @@ export type SonioxUsageLog = {
   output_audio_duration_ms: number;
 
   /**
+   * Billed duration of the request, in milliseconds, for models billed by
+   * duration (such as interaction models). `0` for other models.
+   */
+  duration_ms: number;
+
+  /**
    * Total request cost in USD, represented as a decimal string.
    */
   cost_usd: string;
@@ -154,6 +160,12 @@ export type SonioxUsageLog = {
    * Output audio cost in USD, represented as a decimal string.
    */
   output_audio_cost_usd: string;
+
+  /**
+   * Cost of the billed duration, in USD, for models billed by duration
+   * (such as interaction models). `0` for other models.
+   */
+  duration_cost_usd: string;
 };
 
 /**
@@ -238,8 +250,8 @@ export type UsageSummaryEntry = {
   total_output_cost_usd: string;
 
   /**
-   * Total cost over the window for models billed by session duration rather
-   * than by tokens, in USD. `0` for Speech-to-Text and Text-to-Speech models.
+   * Total cost of the billed duration over the window, in USD. `0` for
+   * Speech-to-Text and Text-to-Speech models.
    */
   total_duration_cost_usd: string;
 

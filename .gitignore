@@ -4,6 +4,7 @@ node_modules/
 # Build outputs
 dist/
 *.tsbuildinfo
+vendor/
 
 # Coverage
 coverage/
@@ -39,3 +40,6 @@ Thumbs.db
 
 # Generated docs
 generated/
+# Playwright (e2e/)
+test-results/
+playwright-report/

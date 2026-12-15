@@ -11,6 +11,11 @@ export type ConcurrencyCurrentValues = {
    * Current number of concurrent TTS sessions.
    */
   tts_concurrent: number;
+
+  /**
+   * Current number of connected interactions.
+   */
+  interaction_concurrent: number;
 };
 
 /**
@@ -26,6 +31,11 @@ export type ConcurrencyLimitValues = {
    * Configured TTS concurrency limit. Null means no configured limit.
    */
   tts_concurrent: number | null;
+
+  /**
+   * Configured limit of interactions connected at the same time. Null means no configured limit.
+   */
+  interaction_concurrent: number | null;
 };
 
 /**
@@ -64,8 +74,9 @@ export type ConcurrencyLimitsResponse = {
  *
  * - `stt`: Speech-to-Text WebSocket sessions
  * - `tts`: Text-to-Speech WebSocket streams and REST requests
+ * - `interaction`: connected interactions
  */
-export type ConcurrentStreamKind = 'stt' | 'tts';
+export type ConcurrentStreamKind = 'stt' | 'tts' | 'interaction';
 
 /**
  * Aggregation period for concurrent streams history, in seconds.

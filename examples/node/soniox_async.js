@@ -28,24 +28,24 @@ function getTranscriptionOptions(audioUrl, audioPath, translation) {
 
   const options = {
     // Select the model to use.
-    // See: soniox.com/docs/stt/models
+    // See: docs.soniox.com/stt/models
     model: 'stt-async-v6',
 
     // Set language hints when possible to significantly improve accuracy.
-    // See: soniox.com/docs/stt/concepts/language-hints
+    // See: docs.soniox.com/stt/concepts/language-hints
     language_hints: ['en', 'es'],
 
     // Enable language identification. Each token will include a "language" field.
-    // See: soniox.com/docs/stt/concepts/language-identification
+    // See: docs.soniox.com/stt/concepts/language-identification
     enable_language_identification: true,
 
     // Enable speaker diarization. Each token will include a "speaker" field.
-    // See: soniox.com/docs/stt/concepts/speaker-diarization
+    // See: docs.soniox.com/stt/concepts/speaker-diarization
     enable_speaker_diarization: true,
 
     // Set context to help the model understand your domain, recognize important terms,
     // and apply custom vocabulary and translation preferences.
-    // See: soniox.com/docs/stt/concepts/context
+    // See: docs.soniox.com/stt/concepts/context
     context: {
       general: [
         { key: 'domain', value: 'Healthcare' },
@@ -82,7 +82,7 @@ function getTranscriptionOptions(audioUrl, audioPath, translation) {
   }
 
   // Translation options.
-  // See: soniox.com/docs/stt/rt/real-time-translation#translation-modes
+  // See: docs.soniox.com/stt/rt/real-time-translation#translation-modes
   if (translation === 'one_way') {
     options.translation = { type: 'one_way', target_language: 'es' };
   } else if (translation === 'two_way') {

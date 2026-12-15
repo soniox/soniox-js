@@ -23,10 +23,17 @@
  */
 
 // Import types for local use, then re-export them
-import type { HttpErrorCode, HttpErrorDetails, HttpMethod, RealtimeErrorCode, SonioxErrorCode } from './errors.js';
+import type {
+  HttpErrorCode,
+  HttpErrorDetails,
+  HttpMethod,
+  HttpValidationError,
+  RealtimeErrorCode,
+  SonioxErrorCode,
+} from './errors.js';
 
 // Re-export error-related types from the unified errors module
-export type { HttpErrorCode, HttpErrorDetails, HttpMethod, RealtimeErrorCode, SonioxErrorCode };
+export type { HttpErrorCode, HttpErrorDetails, HttpMethod, HttpValidationError, RealtimeErrorCode, SonioxErrorCode };
 
 /**
  * Response types
@@ -34,9 +41,10 @@ export type { HttpErrorCode, HttpErrorDetails, HttpMethod, RealtimeErrorCode, So
 export type HttpResponseType = 'json' | 'text' | 'arrayBuffer';
 
 /**
- * Request body types
+ * Request body types. Any other object, such as an interface-typed payload, is
+ * sent as JSON like a `Record`.
  */
-export type HttpRequestBody = string | Record<string, unknown> | ArrayBuffer | Uint8Array | FormData | null;
+export type HttpRequestBody = string | Record<string, unknown> | object | ArrayBuffer | Uint8Array | FormData | null;
 
 /**
  * Query parameters

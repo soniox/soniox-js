@@ -453,7 +453,6 @@ export type ListTranscriptionsResponse<T> = {
   /**
    * A pagination token that references the next page of results.
    * When null, no additional results are available.
-   * TODO: potentially can be undefined?
    */
   next_page_cursor: string | null;
 };

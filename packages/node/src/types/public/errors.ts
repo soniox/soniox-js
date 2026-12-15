@@ -8,4 +8,11 @@
  * this module re-exports them for backwards compatibility.
  */
 
-export type { RealtimeErrorCode, SonioxErrorCode, HttpErrorCode, HttpErrorDetails, HttpMethod } from '@soniox/core';
+export type {
+  RealtimeErrorCode,
+  SonioxErrorCode,
+  HttpErrorCode,
+  HttpErrorDetails,
+  HttpMethod,
+  HttpValidationError,
+} from '@soniox/core';

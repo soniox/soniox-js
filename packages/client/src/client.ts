@@ -14,6 +14,7 @@ import {
 } from '@soniox/core';
 import type {
   ConfigContext,
+  InteractionClientGrant,
   RealtimeTtsStream,
   SonioxConnectionConfig,
   ResolvedConnectionConfig,
@@ -26,6 +27,8 @@ import type {
 import { MicrophoneSource } from './audio/microphone.js';
 import type { ApiKeyConfig } from './auth.js';
 import { resolveApiKey } from './auth.js';
+import { BrowserConversation } from './conversation.js';
+import type { BrowserConversationOptions } from './conversation.js';
 import type { PermissionResolver } from './permissions/types.js';
 import type { RecordOptions, SttConfigInput } from './recording.js';
 import { Recording } from './recording.js';
@@ -225,6 +228,26 @@ export class SonioxClient {
      * ```
      */
     tts: ClientTtsFactory;
+
+    /**
+     * Create a voice conversation with Omnio (Interactions API).
+     *
+     * The backend creates each interaction and hands back a grant through
+     * `get_grant`; the client's `config` is not used. The client's
+     * `permissions` resolver is passed on unless `options.permissions` is set.
+     * Call `start()` on the result from a click handler.
+     *
+     * @example
+     * ```typescript
+     * const voice = client.realtime.conversation({
+     *   get_grant: ({ signal }) => fetch('/api/voice', { method: 'POST', signal }).then((r) => r.json()),
+     * });
+     * button.onclick = () => void voice.start();
+     * ```
+     */
+    conversation: <G extends InteractionClientGrant = InteractionClientGrant>(
+      options: BrowserConversationOptions<G>
+    ) => BrowserConversation<G>;
   };
 
   /**
@@ -279,6 +302,13 @@ export class SonioxClient {
       record: (recordOptions: RecordOptions) => this.createRecording(recordOptions),
       stt: (config: SttSessionConfig, sttOptions: SttOptions) => this.createSession(config, sttOptions),
       tts: ttsCall,
+      conversation: <G extends InteractionClientGrant = InteractionClientGrant>(
+        conversationOptions: BrowserConversationOptions<G>
+      ) =>
+        new BrowserConversation<G>({
+          ...conversationOptions,
+          permissions: conversationOptions.permissions ?? this.permissionResolver,
+        }),
     };
   }
 
@@ -434,6 +464,7 @@ function buildConfigResolver(options: SonioxClientOptions): BuiltConfigResolver 
       stt_ws_url: wsBaseUrl,
       tts_api_url: 'https://tts-rt.soniox.com',
       tts_ws_url: 'wss://tts-rt.soniox.com/tts-websocket',
+      interactions_ws_url: 'wss://interactions-rt.soniox.com/v1/interactions-websocket',
       stt_defaults: {},
       tts_defaults: {},
       session_defaults: {},

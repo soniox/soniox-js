@@ -3,6 +3,7 @@ import { resolveConnectionConfig } from '@soniox/core';
 import { SonioxAuthAPI } from './async/auth.js';
 import { SonioxConcurrencyLimitsAPI } from './async/concurrency-limits.js';
 import { SonioxFilesAPI } from './async/files.js';
+import { SonioxInteractionsAPI } from './async/interactions.js';
 import { SonioxModelsAPI } from './async/models.js';
 import { SonioxSttApi } from './async/stt.js';
 import { SonioxTtsApi } from './async/tts.js';
@@ -50,6 +51,7 @@ export class SonioxNodeClient {
   readonly auth: SonioxAuthAPI;
   readonly concurrencyLimits: SonioxConcurrencyLimitsAPI;
   readonly usageLogs: SonioxUsageLogsAPI;
+  readonly interactions: SonioxInteractionsAPI;
   readonly realtime: SonioxRealtimeApi;
 
   constructor(options: SonioxNodeClientOptions = {}) {
@@ -86,17 +88,23 @@ export class SonioxNodeClient {
     this.auth = new SonioxAuthAPI(http);
     this.concurrencyLimits = new SonioxConcurrencyLimitsAPI(http);
     this.usageLogs = new SonioxUsageLogsAPI(http);
+    this.interactions = new SonioxInteractionsAPI(http);
 
     const ttsApiUrl = options.tts_api_url ?? process.env['SONIOX_TTS_API_URL'] ?? regionDefaults.tts_api_url;
     this.tts = new SonioxTtsApi(apiKey, ttsApiUrl, http);
 
     const wsBaseUrl = options.realtime?.ws_base_url ?? process.env['SONIOX_WS_URL'] ?? regionDefaults.stt_ws_url;
     const ttsWsUrl = options.realtime?.tts_ws_url ?? process.env['SONIOX_TTS_WS_URL'] ?? regionDefaults.tts_ws_url;
+    const interactionsWsUrl =
+      options.realtime?.interactions_ws_url ??
+      process.env['SONIOX_INTERACTIONS_WS_URL'] ??
+      regionDefaults.interactions_ws_url;
 
     this.realtime = new SonioxRealtimeApi({
       api_key: apiKey,
       ws_base_url: wsBaseUrl,
       tts_ws_url: ttsWsUrl,
+      interactions_ws_url: interactionsWsUrl,
       stt_defaults: regionDefaults.stt_defaults,
       tts_defaults: regionDefaults.tts_defaults,
       tts_connection_options: options.realtime?.tts_connection_options,

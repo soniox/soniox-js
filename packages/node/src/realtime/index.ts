@@ -1,7 +1,18 @@
-import { RealtimeSttSession, RealtimeTtsConnection } from '@soniox/core';
-import type { RealtimeTtsStream, TtsStreamInput } from '@soniox/core';
+import { InteractionSession, RealtimeSttSession, RealtimeTtsConnection } from '@soniox/core';
+import type {
+  Conversation,
+  InteractionCreateMessage,
+  InteractionJoinGrant,
+  InteractionResumeMessage,
+  InteractionSessionOptions,
+  RealtimeTtsStream,
+  TtsStreamInput,
+} from '@soniox/core';
 
 import type { RealtimeClientOptions, SttSessionConfig, SttSessionOptions } from '../types/public/realtime.js';
+
+import { connectConversation } from './connect-conversation.js';
+import type { ConnectConversationOptions, ConnectConversationStart } from './connect-conversation.js';
 
 /**
  * Callable TTS factory with `.multiStream()` for multi-stream connections.
@@ -122,6 +133,102 @@ export class SonioxRealtimeApi {
     return new RealtimeSttSession(this.options.api_key, this.options.ws_base_url, mergedConfig, mergedOptions);
   }
 
+  /**
+   * Create or resume an interaction over the WebSocket, with the project API key:
+   * the raw session, one connection with no tool runner, app state or playback
+   * reports. For a whole conversation, use {@link SonioxRealtimeApi.connectConversation}.
+   * The session sends `start` first, once the connection opens.
+   *
+   * @example
+   * ```typescript
+   * const session = client.realtime.interactionSession({
+   *   type: 'create',
+   *   model: 'omnio-v1',
+   *   voice: 'Emma',
+   *   instructions: 'You answer the phone for Northwind Couriers.',
+   *   input_audio_format: 'mulaw',
+   *   input_sample_rate: 8000,
+   *   output_audio_format: 'mulaw',
+   *   output_sample_rate: 8000,
+   * });
+   * session.on('agent_output_audio', (audio) => phoneLine.play(audio));
+   * await session.connect();
+   * ```
+   */
+  interactionSession(
+    start: InteractionCreateMessage | InteractionResumeMessage,
+    options?: InteractionSessionOptions
+  ): InteractionSession {
+    return new InteractionSession(this.options.api_key, this.options.interactions_ws_url, start, {
+      // Node's WebSocket accepts headers, so keep the key out of the subprotocol.
+      auth_transport: 'headers',
+      ...options,
+    });
+  }
+
+  /**
+   * Join an interaction created over REST, with the `ws_url` and `temp_api_key`
+   * that `client.interactions.create()` or `.resume()` returned: the raw
+   * session, for a server that takes the connection itself. For a whole
+   * conversation, use {@link SonioxRealtimeApi.connectConversation}, which joins a grant too.
+   *
+   * The `ws_url` must be absolute (`ws:`, `wss:`, or `http(s):`, which becomes
+   * `ws(s):`). Resolve a relative one first with `resolveInteractionWsUrl(ws_url, base)`.
+   *
+   * @throws {TypeError} If `ws_url` is relative
+   */
+  joinInteractionSession(grant: InteractionJoinGrant, options?: InteractionSessionOptions): InteractionSession {
+    return InteractionSession.join(grant, { auth_transport: 'headers', ...options });
+  }
+
+  /**
+   * Run a conversation with Omnio on the server: the standalone
+   * {@link connectConversation}, with this client's API key and Interactions
+   * WebSocket URL for `create` and `resume`. Joining a grant needs no API key:
+   * the standalone function does that without a client.
+   *
+   * Pass listeners in `options.on` for `ready` and the messages that arrive
+   * with it: they are attached before the connection opens.
+   *
+   * @param start A `create` or `resume` message, or the grant of an interaction created over REST (its `ws_url` absolute, as for {@link SonioxRealtimeApi.joinInteractionSession})
+   * @param options Conversation options, the required `playback`, listeners in `on`; `session_options` apply to the WebSocket session
+   * @throws {TypeError} If a grant's `ws_url` is relative
+   * @throws The session's error, if the connection fails before it is ready
+   *
+   * @example
+   * ```typescript
+   * const conversation = await client.realtime.connectConversation(
+   *   {
+   *     type: 'create',
+   *     model: 'omnio-v1',
+   *     voice: 'Emma',
+   *     instructions: 'You answer the phone for Northwind Couriers.',
+   *     input_audio_format: 'mulaw',
+   *     input_sample_rate: 8000,
+   *     output_audio_format: 'mulaw',
+   *     output_sample_rate: 8000,
+   *     tools: [hangUpTool],
+   *   },
+   *   {
+   *     playback: new PacedAudioSink({ write: (audio) => call.play(audio), clear: () => call.clear() }),
+   *     tool_handlers: { hang_up: (_args, call) => { call.stopAfterPlayback(); return 'ok'; } },
+   *     on: { ended: () => call.hangUp() },
+   *   }
+   * );
+   * call.onAudio((chunk) => conversation.sendAudio(chunk));
+   * ```
+   */
+  connectConversation(
+    start: ConnectConversationStart,
+    options: Omit<ConnectConversationOptions, 'api_key' | 'interactions_ws_url' | 'region'>
+  ): Promise<Conversation> {
+    return connectConversation(start, {
+      ...options,
+      api_key: this.options.api_key,
+      interactions_ws_url: this.options.interactions_ws_url,
+    });
+  }
+
   private async createSingleTtsStream(input: TtsStreamInput): Promise<RealtimeTtsStream> {
     const connection = new RealtimeTtsConnection(
       this.options.api_key,
@@ -146,11 +253,52 @@ export class SonioxRealtimeApi {
   }
 }
 
+export { connectConversation } from './connect-conversation.js';
+export type {
+  ConnectConversationListeners,
+  ConnectConversationOptions,
+  ConnectConversationStart,
+} from './connect-conversation.js';
+
 // Re-export STT session class
 export { RealtimeSttSession } from '@soniox/core';
 
 // Re-export TTS classes
 export { RealtimeTtsConnection, RealtimeTtsStream } from '@soniox/core';
+
+// Re-export the interaction session
+export {
+  InteractionSession,
+  MAX_AUDIO_MESSAGE_BYTES,
+  INTERACTION_CLIENT_MESSAGE_TYPES,
+  INTERACTION_SERVER_MESSAGE_TYPES,
+  isInteractionServerError,
+  resolveInteractionWsUrl,
+} from '@soniox/core';
+
+// Re-export the interaction controller and its parts
+export {
+  Conversation,
+  connectTargetFromGrant,
+  ConversationAppStateError,
+  PacedAudioSink,
+  ReportedAudioSink,
+  defineFunctionTool,
+  defineToolHandlers,
+  mergeUiTools,
+  UiToolsError,
+  INSTRUCTIONS_AND_TOOLS_LIMIT,
+  omnioActTool,
+  omnioFillTool,
+  omnioLookTool,
+  omnioShowTool,
+  omnioUiTools,
+  toolHandlersFor,
+  conversationPhase,
+  isConversationActive,
+  isConversationStopping,
+  canStartConversation,
+} from '@soniox/core';
 
 // Re-export helpers
 export { segmentRealtimeTokens } from '@soniox/core';

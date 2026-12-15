@@ -12,6 +12,7 @@ import type {
   VoicesCountResponse,
 } from '../types/public/index.js';
 
+import { nextCursor } from './pagination.js';
 import { resolveUploadInput } from './upload-input.js';
 
 /**
@@ -170,7 +171,7 @@ export class VoiceListResult implements AsyncIterable<SonioxVoice> {
     private readonly _signal: AbortSignal | undefined = undefined
   ) {
     this.voices = initialResponse.voices.map((data) => new SonioxVoice(data, _http));
-    this.next_page_cursor = initialResponse.next_page_cursor;
+    this.next_page_cursor = nextCursor(initialResponse);
   }
 
   /**
@@ -218,7 +219,7 @@ export class VoiceListResult implements AsyncIterable<SonioxVoice> {
         yield new SonioxVoice(data, this._http);
       }
 
-      cursor = response.data.next_page_cursor;
+      cursor = nextCursor(response.data);
     }
   }
 }

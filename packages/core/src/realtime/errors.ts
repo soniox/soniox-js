@@ -8,8 +8,11 @@ import type { RealtimeErrorCode } from '../types/errors.js';
 
 /**
  * Base error class for all real-time (WebSocket) SDK errors
+ *
+ * @typeParam Raw - The type of {@link RealtimeError.raw}, where an API knows the
+ *   shape of its error messages (for example `InteractionErrorMessage`)
  */
-export class RealtimeError extends SonioxError {
+export class RealtimeError<Raw = unknown> extends SonioxError {
   /** Real-time error code */
   declare readonly code: RealtimeErrorCode;
 
@@ -17,12 +20,22 @@ export class RealtimeError extends SonioxError {
    * Original response payload for debugging.
    * Contains the raw WebSocket message that caused the error.
    */
-  readonly raw: unknown;
+  readonly raw: Raw;
 
-  constructor(message: string, code: RealtimeErrorCode = 'realtime_error', statusCode?: number, raw?: unknown) {
+  constructor(message: string, code: RealtimeErrorCode = 'realtime_error', statusCode?: number, raw?: Raw) {
     super(message, code, statusCode);
     this.name = 'RealtimeError';
-    this.raw = raw;
+    // `raw` is optional only for errors without a message, whose `Raw` is `unknown`.
+    this.raw = raw as Raw;
+  }
+
+  /**
+   * The server's machine-readable `error_type`, when the error came from a
+   * server message that had one (for example `interaction_not_found`).
+   */
+  get errorType(): string | undefined {
+    const type = (this.raw as { error_type?: unknown } | null | undefined)?.error_type;
+    return typeof type === 'string' ? type : undefined;
   }
 
   /**
@@ -54,8 +67,8 @@ export class RealtimeError extends SonioxError {
  * Authentication error (401).
  * Thrown when the API key is invalid or expired.
  */
-export class AuthError extends RealtimeError {
-  constructor(message: string, statusCode?: number, raw?: unknown) {
+export class AuthError<Raw = unknown> extends RealtimeError<Raw> {
+  constructor(message: string, statusCode?: number, raw?: Raw) {
     super(message, 'auth_error', statusCode, raw);
     this.name = 'AuthError';
   }
@@ -65,8 +78,8 @@ export class AuthError extends RealtimeError {
  * Bad request error (400).
  * Thrown for invalid configuration or parameters.
  */
-export class BadRequestError extends RealtimeError {
-  constructor(message: string, statusCode?: number, raw?: unknown) {
+export class BadRequestError<Raw = unknown> extends RealtimeError<Raw> {
+  constructor(message: string, statusCode?: number, raw?: Raw) {
     super(message, 'bad_request', statusCode, raw);
     this.name = 'BadRequestError';
   }
@@ -76,8 +89,8 @@ export class BadRequestError extends RealtimeError {
  * Quota error (402, 429).
  * Thrown when rate limits are exceeded or quota is exhausted.
  */
-export class QuotaError extends RealtimeError {
-  constructor(message: string, statusCode?: number, raw?: unknown) {
+export class QuotaError<Raw = unknown> extends RealtimeError<Raw> {
+  constructor(message: string, statusCode?: number, raw?: Raw) {
     super(message, 'quota_exceeded', statusCode, raw);
     this.name = 'QuotaError';
   }
@@ -98,8 +111,8 @@ export class ConnectionError extends RealtimeError {
  * Network error.
  * Thrown for server-side network issues (408, 500, 503).
  */
-export class NetworkError extends RealtimeError {
-  constructor(message: string, statusCode?: number, raw?: unknown) {
+export class NetworkError<Raw = unknown> extends RealtimeError<Raw> {
+  constructor(message: string, statusCode?: number, raw?: Raw) {
     super(message, 'network_error', statusCode, raw);
     this.name = 'NetworkError';
   }
@@ -142,12 +155,11 @@ export function isRetriableError(error: unknown): boolean {
  * Map a Soniox error response to a typed error class.
  *
  * @param response - Error response from the WebSocket
- * @returns Appropriate error subclass
+ * @returns Appropriate error subclass, with the response as `raw`
  */
-export function mapErrorResponse(response: {
-  error_code?: number | undefined;
-  error_message?: string | undefined;
-}): RealtimeError {
+export function mapErrorResponse<Raw extends { error_code?: number | undefined; error_message?: string | undefined }>(
+  response: Raw
+): RealtimeError<Raw> {
   const { error_code, error_message } = response;
   const message = error_message ?? 'Unknown error';
 

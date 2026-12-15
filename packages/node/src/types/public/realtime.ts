@@ -57,6 +57,12 @@ export type RealtimeClientOptions = {
   tts_ws_url: string;
 
   /**
+   * Interactions WebSocket URL, for creating or resuming an interaction.
+   * @default 'wss://interactions-rt.soniox.com/v1/interactions-websocket'
+   */
+  interactions_ws_url: string;
+
+  /**
    * STT session config defaults. Merged as the base layer when opening
    * STT sessions via `realtime.stt(config)`; caller fields override.
    */
