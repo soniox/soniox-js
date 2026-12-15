@@ -504,6 +504,7 @@ export class OmnioForm {
   private readonly host: OmnioFormHost;
   private order: string[];
   private readonly typed = new Set<string>();
+  private readonly kept = new Set<string>();
   /** Fields (`name`, or `group.field` of a repeat group) whose look line Omnio has been given. */
   private readonly hintsShown = new Set<string>();
   /** Omnio's fills, newest last: the values from before each, and which of the fields the user had typed. */
@@ -812,10 +813,13 @@ export class OmnioForm {
       }
     }
     if (Object.keys(patch).length > 0) {
-      const typed = Object.keys(saved).filter((key) => this.typed.has(key));
+      const typed = Object.keys(saved).filter((key) => this.isTyped(key));
       this.pushUndo(values, Object.keys(patch), typed);
+      for (const key of Object.keys(saved)) {
+        this.typed.delete(key);
+        this.kept.delete(key);
+      }
       await this.write(patch, 'omnio');
-      for (const key of Object.keys(saved)) this.typed.delete(key);
     }
     const result: OmnioFillResult = { saved };
     if (Object.keys(rejected).length > 0) result.rejected = rejected;
@@ -854,13 +858,13 @@ export class OmnioForm {
             [name as string]: [{ index: Number(index), [sub as string]: value }],
             replace_user_values: [field, `${name}.${index}`],
           };
-    const typed = this.typed.has(field);
+    const typed = this.isTyped(field);
     const result = await this.fill(fill);
     if (result.rejected) {
       throw new InteractionToolError(`Not saved: ${Object.values(result.rejected).join('; ')}`);
     }
     // A fix of the letters keeps what the user typed theirs.
-    if (typed) this.typed.add(field);
+    if (typed) this.keepTyped(field);
     const now = text(this.read(field) ?? value);
     return { field, value: now, spelled: spell(now) };
   }
@@ -871,7 +875,7 @@ export class OmnioForm {
     if (!entry) throw new InteractionToolError('Nothing to undo.');
     await this.write(entry.values, 'omnio');
     // What the user had typed is theirs again.
-    for (const key of entry.typed) if (!isEmpty(this.read(key))) this.typed.add(key);
+    for (const key of entry.typed) if (!isEmpty(this.read(key))) this.keepTyped(key);
     this.publish();
     return { restored: Object.keys(entry.values) };
   }
@@ -970,6 +974,7 @@ export class OmnioForm {
         next[field] = value;
         saved[`${name}.${index}.${field}`] = value;
         this.typed.delete(`${name}.${index}.${field}`);
+        this.kept.delete(`${name}.${index}.${field}`);
       }
       if (Object.keys(local).length > 0) {
         items[index - 1] = next;
@@ -984,7 +989,12 @@ export class OmnioForm {
 
   private isTyped(key: string): boolean {
     const own = this.binding.typed_by_user;
-    return own ? own().includes(key) : this.typed.has(key);
+    return own ? own().includes(key) || this.kept.has(key) : this.typed.has(key);
+  }
+
+  private keepTyped(key: string): void {
+    this.typed.add(key);
+    if (this.binding.typed_by_user) this.kept.add(key);
   }
 
   /**
@@ -1214,6 +1224,7 @@ export class OmnioForm {
     const rep = this.schema.repeat?.[name];
     if (!rep) {
       if (name in this.schema.fields) {
+        this.kept.delete(name);
         if (isEmpty(after)) this.typed.delete(name);
         else this.typed.add(name);
       }
@@ -1227,6 +1238,7 @@ export class OmnioForm {
         const b = is[i]?.[field];
         if (same(a, b)) continue;
         const key = `${name}.${i + 1}.${field}`;
+        this.kept.delete(key);
         if (isEmpty(b)) this.typed.delete(key);
         else this.typed.add(key);
       }
@@ -1310,7 +1322,9 @@ export class OmnioForm {
     const problems: Record<string, string> = {};
     for (const [key, message] of Object.entries(errors)) if (message) problems[key] = String(message).slice(0, 160);
     if (Object.keys(problems).length > 0) state.problems = problems;
-    const typed = this.binding.typed_by_user ? this.binding.typed_by_user() : Array.from(this.typed);
+    const typed = this.binding.typed_by_user
+      ? Array.from(new Set([...this.binding.typed_by_user(), ...this.kept]))
+      : Array.from(this.typed);
     if (typed.length > 0) state.typed_by_user = typed.slice(0, 30);
     if (this.binding.done?.()) state.done = true;
 

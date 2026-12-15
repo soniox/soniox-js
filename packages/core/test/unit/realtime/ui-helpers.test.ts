@@ -153,6 +153,56 @@ describe('OmnioForm', () => {
     expect((await form.fill({ full_name: 'Anna Novak' })).rejected?.full_name).toMatch(/the user typed/);
   });
 
+  it("keeps a typed value the user's through undo and a letter fix, also when the app tracks the typing", async () => {
+    // As the insurance app does: the app marks a field typed when the user types it, and Omnio's when Omnio writes it.
+    let values: OmnioFormValues = {};
+    const byHand = new Set<string>();
+    const states = new Map<string, ConversationAppStateContent>();
+    const form = new OmnioForm(
+      claim,
+      {
+        bind: {
+          get: () => values,
+          set: (patch, info) => {
+            values = { ...values, ...patch };
+            for (const key of Object.keys(patch)) {
+              if (info?.by === 'user') byHand.add(key);
+              else byHand.delete(key);
+            }
+          },
+          typed_by_user: () => Array.from(byHand),
+        },
+      },
+      { setAppState: (n, c) => states.set(n, c) }
+    );
+    form.set({ full_name: 'Ana Novak' });
+    expect(byHand.has('full_name')).toBe(true);
+    const typed = () => (states.get('form.claim') as any).typed_by_user;
+    const refused = async (value: string) => (await form.fill({ full_name: value })).rejected?.full_name;
+    expect(await refused('Bob')).toMatch(/the user typed/);
+    expect((await form.fill({ full_name: 'Anna Novak', replace_user_values: ['full_name'] })).saved.full_name).toBe(
+      'Anna Novak'
+    );
+    expect(byHand.has('full_name')).toBe(false);
+    // The undo writes the user's value back as Omnio's, so the app forgets it was typed; the form keeps it the user's.
+    await form.undo();
+    expect(values.full_name).toBe('Ana Novak');
+    expect(byHand.has('full_name')).toBe(false);
+    expect(typed()).toEqual(['full_name']);
+    expect(await refused('Bob')).toMatch(/the user typed "Ana Novak"/);
+    // A letter fix of it keeps it the user's, and so does the undo of the fix.
+    await form.fixLetters({ field: 'full_name', find: 'Novak', replace_with: 'Nowak' });
+    expect(values.full_name).toBe('Ana Nowak');
+    expect(await refused('Bob')).toMatch(/the user typed/);
+    await form.undo();
+    expect(values.full_name).toBe('Ana Novak');
+    expect(await refused('Bob')).toMatch(/the user typed/);
+    // Once Omnio replaces it at the user's word, it is Omnio's.
+    await form.fill({ full_name: 'Bob', replace_user_values: ['full_name'] });
+    expect(typed()).toBeUndefined();
+    expect((await form.fill({ full_name: 'Carl' })).saved.full_name).toBe('Carl');
+  });
+
   it('looks at a form in pages and groups, takes the keys it shows, and names the next fields', async () => {
     const { form, values } = setup();
     const overview = form.look();
