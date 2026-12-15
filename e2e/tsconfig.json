@@ -1,13 +1,17 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "module": "CommonJS",
-    "moduleResolution": "node",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "lib": ["ES2022", "DOM"],
     "types": ["node"],
     "verbatimModuleSyntax": false,
     "exactOptionalPropertyTypes": false,
-    "noEmit": true
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@soniox/node": ["../packages/node/src/index.ts"]
+    }
   },
   "include": ["**/*.ts"]
 }
