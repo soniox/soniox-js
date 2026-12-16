@@ -129,7 +129,7 @@ describe('PcmMicrophoneSource', () => {
     expect(MockAudioWorkletNode.instances.map((n) => n.name)).toEqual(['soniox-pcm-mic']);
   });
 
-  it('opens the microphone with echo cancellation, noise suppression and auto gain by default', async () => {
+  it('opens the microphone without echo cancellation, noise suppression and auto gain by default', async () => {
     const track = createMockTrack({ sampleRate: 48000, echoCancellation: true });
     const stream = createMockStream(track);
     const getUserMedia = mockGetUserMedia(jest.fn().mockResolvedValue(stream));
@@ -137,7 +137,7 @@ describe('PcmMicrophoneSource', () => {
     await mic.start(handlers());
 
     expect(getUserMedia).toHaveBeenCalledWith({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
     expect(mic.stream).toBe(stream);
     expect(mic.trackSettings).toEqual({ sampleRate: 48000, echoCancellation: true });

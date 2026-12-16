@@ -176,8 +176,11 @@ export type BrowserConversationGetGrant<G extends InteractionClientGrant = Inter
  *   returns, applied over the default constraints. The conversation calls the
  *   function each time it opens the microphone, before it asks the browser.
  *
- * The default constraints are `channelCount: 1`, `echoCancellation: true`,
- * `noiseSuppression: true` and `autoGainControl: true`.
+ * The default constraints are `channelCount: 1`, `echoCancellation: false`,
+ * `noiseSuppression: false` and `autoGainControl: false`: the browser
+ * applies no processing of its own. Set `echoCancellation: true` to let the
+ * browser cancel the echo of Omnio's speech, for example on a device that
+ * plays it through speakers.
  */
 export type BrowserConversationMicrophone =
   boolean | MediaTrackConstraints | (() => MediaTrackConstraints | Promise<MediaTrackConstraints>);
@@ -270,7 +273,7 @@ export type BrowserConversationOptions<G extends InteractionClientGrant = Intera
    * the grant holds a `webrtc_url` and `ice_servers`. The conversation then
    * sends the microphone on the audio track of a WebRTC peer connection, and
    * plays Omnio's speech from the remote track with an `<audio>` element, so
-   * that the browser cancels the echo of Omnio's speech. The server reports
+   * that the browser can cancel the echo of Omnio's speech. The server reports
    * the playback position, and restarts the connection on a new network path
    * after a network change. When the peer connection fails before the
    * interaction is ready, the conversation falls back to the WebSocket of the

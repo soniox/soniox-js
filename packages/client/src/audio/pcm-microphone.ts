@@ -30,9 +30,9 @@ type PcmChunkMessage = { pcm: ArrayBuffer; frame: number; block: number };
  */
 export const DEFAULT_PCM_MICROPHONE_CONSTRAINTS: Readonly<MediaTrackConstraints> = Object.freeze({
   channelCount: 1,
-  echoCancellation: true,
-  noiseSuppression: true,
-  autoGainControl: true,
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: false,
 });
 
 /**
@@ -55,7 +55,7 @@ export type PcmMicrophoneOptions = {
    * that opens the microphone itself. The value replaces the default
    * constraints, and is not merged with them.
    *
-   * @defaultValue `{ channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }`
+   * @defaultValue `{ channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false }`
    */
   constraints?: MediaTrackConstraints | undefined;
   /**

@@ -146,7 +146,7 @@ describe('BrowserConversation', () => {
     const server = await FakeServer.latest();
     expect(order).toEqual(['getUserMedia', 'get_grant']);
     expect(getUserMedia).toHaveBeenCalledWith({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
     expect(get_grant).toHaveBeenCalledWith({
       initial_state: {},
@@ -259,25 +259,25 @@ describe('BrowserConversation', () => {
     expect(microphones[0].settings).toEqual({ sampleRate: 48000, echoCancellation: true });
     expect(microphones[0].constraints).toEqual({
       channelCount: 1,
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true,
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
     });
     await expect(interaction.openMicrophone()).resolves.toBe(true);
     expect(getUserMedia).toHaveBeenCalledTimes(1);
   });
 
   it('reports the constraints a microphone function asked for in the microphone event', async () => {
-    const { interaction } = create({ microphone: async () => ({ echoCancellation: false }) });
+    const { interaction } = create({ microphone: async () => ({ echoCancellation: true }) });
     const microphones: any[] = [];
     interaction.on('microphone_stream', (update) => microphones.push(update));
     await startLive(interaction);
     expect(microphones).toHaveLength(1);
     expect(microphones[0].constraints).toEqual({
       channelCount: 1,
-      echoCancellation: false,
-      noiseSuppression: true,
-      autoGainControl: true,
+      echoCancellation: true,
+      noiseSuppression: false,
+      autoGainControl: false,
     });
     expect(getUserMedia).toHaveBeenCalledWith({ audio: microphones[0].constraints });
   });
@@ -442,15 +442,15 @@ describe('BrowserConversation', () => {
   });
 
   it('resolves microphone constraints at start, over the defaults', async () => {
-    const constraints = jest.fn(async () => ({ deviceId: 'usb', noiseSuppression: false }));
+    const constraints = jest.fn(async () => ({ deviceId: 'usb', noiseSuppression: true }));
     const { interaction } = create({ microphone: constraints });
     await startLive(interaction);
     expect(getUserMedia).toHaveBeenCalledWith({
       audio: {
         channelCount: 1,
-        echoCancellation: true,
-        noiseSuppression: false,
-        autoGainControl: true,
+        echoCancellation: false,
+        noiseSuppression: true,
+        autoGainControl: false,
         deviceId: 'usb',
       },
     });
