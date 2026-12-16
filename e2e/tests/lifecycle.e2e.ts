@@ -33,7 +33,8 @@ for (const how of ['navigates away', 'closes the tab'] as const) {
       await startConversation(page);
       const [id] = await grantIds(page);
       if (how === 'navigates away') await page.goto('about:blank');
-      else await page.close({ runBeforeUnload: true });
+      // Not runBeforeUnload: true. In WebKit it leaves the page open, so pagehide never fires.
+      else await page.close();
       await expect.poll(async () => (await session(request, id!)).closed, { timeout: 5_000 }).not.toBeNull();
       const summary = await session(request, id!);
       expect(summary.json.map((j) => j.message.type)).toContain('stop');
