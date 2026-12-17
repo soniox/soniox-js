@@ -10,7 +10,7 @@ describe.each([
   ['transcriptions', (page: any, http: HttpClient) => new TranscriptionListResult(page, http, {})],
   [
     'usage_logs',
-    (page: any, http: HttpClient) => new UsageLogListResult(page, http, { start_time: 'a', end_time: 'b' } as any),
+    (page: any, http: HttpClient) => new UsageLogListResult(page, http, { start_time: 'a', end_time: 'b' }),
   ],
   ['voices', (page: any, http: HttpClient) => new VoiceListResult(page, http, undefined)],
 ])('a list of %s', (key, create) => {
