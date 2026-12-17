@@ -3,7 +3,7 @@ import { defineConfig } from 'tsdown';
 export default defineConfig({
   entry: ['src/index.ts'],
   format: ['cjs', 'esm'],
-  dts: { build: true },
+  dts: { tsc: { build: true, incremental: false } },
   sourcemap: true,
   clean: true,
 });
