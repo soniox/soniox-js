@@ -173,7 +173,9 @@ export type RecordingEvents = {
 };
 
 /**
- * Options for creating a recording
+ * Options for creating a recording.
+ *
+ * Includes the reconnect settings in {@link ReconnectOptions}.
  */
 export type RecordOptions = SttSessionConfig &
   ReconnectOptions & {

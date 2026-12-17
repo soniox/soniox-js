@@ -21,7 +21,8 @@ export const SonioxContext = createContext<SonioxClient | null>(null);
 /**
  * Props for SonioxProvider.
  *
- * Supply either a pre-built `client` instance or configuration props
+ * Supply either a pre-built `client` instance ({@link SonioxProviderClientProps})
+ * or configuration props ({@link SonioxProviderConfigProps}).
  */
 export type SonioxProviderProps = {
   children: ReactNode;

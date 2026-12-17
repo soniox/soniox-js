@@ -49,14 +49,18 @@ export {
 } from '@soniox/client';
 
 // Public types — Provider
-export type { SonioxProviderProps } from './context.js';
+export type { SonioxProviderProps, SonioxProviderConfigProps, SonioxProviderClientProps } from './context.js';
 
 // Public types — useRecording
 export type { UseRecordingConfig, UseRecordingReturn } from './use-recording.js';
-export type { RecordingSnapshot } from './store.js';
+export type { RecordingSnapshot, TokenGroup } from './store.js';
 
 // Public types — useMicrophonePermission
-export type { MicrophonePermissionState, UseMicrophonePermissionOptions } from './use-microphone-permission.js';
+export type {
+  MicrophonePermissionState,
+  MicPermissionStatus,
+  UseMicrophonePermissionOptions,
+} from './use-microphone-permission.js';
 
 // Public types — useAudioLevel / AudioLevel
 export type { UseAudioLevelOptions, UseAudioLevelReturn } from './use-audio-level.js';
@@ -67,6 +71,7 @@ export type { UnsupportedReason, AudioSupportResult } from './support.js';
 
 // Public types — useTts
 export type { UseTtsConfig, UseTtsReturn } from './use-tts.js';
+export type { TtsTimestamps, InferJsonSchema } from '@soniox/client';
 export type { TtsSnapshot, TtsState } from './tts-store.js';
 
 // Public types — useConversation

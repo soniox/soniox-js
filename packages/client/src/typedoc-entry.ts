@@ -22,9 +22,21 @@ export { BrowserConversation } from './conversation.js';
 
 // Forms that Omnio fills
 export { ConversationForm } from './forms/form.js';
+export type {
+  ConversationFormDeclaredField,
+  ConversationFormField,
+  ConversationFormFieldOverride,
+  ConversationFormFillResult,
+  ConversationFormOption,
+  ConversationFormOptions,
+  ConversationFormTimings,
+  ConversationFormValue,
+} from './forms/form.js';
+export type { DomFillTimings } from './forms/dom.js';
 
 // The text that the user selects, for Omnio
 export { ConversationSelection } from './selection.js';
+export type { ConversationSelectionInfo, ConversationSelectionOptions } from './selection.js';
 
 // The regions of the page, for Omnio
 export type { ConversationRegionHandle, ConversationRegionHighlight, ConversationRegionOptions } from './regions.js';
@@ -64,13 +76,29 @@ export { BrowserPermissionResolver } from './permissions/browser.js';
 export { RealtimeTtsConnection, RealtimeTtsStream, TtsRestClient } from '@soniox/core';
 
 // Errors (from @soniox/core)
-export { SonioxError, SonioxHttpError, RealtimeError, ConnectionError, AbortError, StateError } from '@soniox/core';
+export {
+  SonioxError,
+  SonioxHttpError,
+  RealtimeError,
+  AuthError,
+  BadRequestError,
+  NetworkError,
+  ConnectionError,
+  AbortError,
+  StateError,
+} from '@soniox/core';
 
 // Public types — Client
 export type { SonioxClientOptions, SttOptions, ClientTtsFactory } from './client.js';
 
 // Public types — Recording
-export type { RecordingState, RecordingEvents, RecordOptions } from './recording.js';
+export type {
+  RecordingState,
+  RecordingEvents,
+  RecordOptions,
+  ReconnectOptions,
+  ReconnectingEvent,
+} from './recording.js';
 
 // Public types — Auth
 export type { ApiKeyConfig } from './auth.js';
@@ -101,6 +129,7 @@ export type {
   TtsStreamEvents,
   TtsStreamInput,
   TtsStreamState,
+  TtsTimestamps,
   TtsVoice,
   TtsVoiceGender,
 } from '@soniox/core';
@@ -192,6 +221,8 @@ export type {
   ConversationToolHandler,
   ConversationToolHandlers,
   InferJsonSchema,
+  OmnioConfirm,
+  OmnioConfirmRequest,
   ToolHandlersFor,
   TypedFunctionTool,
   PacedAudioSinkOptions,

@@ -87,6 +87,7 @@ export type {
   ConnectConversationListeners,
   ConnectConversationOptions,
   ConnectConversationStart,
+  TtsFactory,
 } from './realtime/index.js';
 
 // Errors — HTTP
@@ -144,6 +145,7 @@ export type {
   AgentAudioFormat,
   AgentAudioReporter,
   AgentAudioSink,
+  CreateInteractionGrantPayload,
   InteractionClientGrant,
   PacedAudioSinkOptions,
   ReportedAudioSinkOptions,
@@ -355,6 +357,7 @@ export type {
   TtsStreamEvents,
   TtsStreamInput,
   TtsStreamState,
+  TtsTimestamps,
   TtsVoice,
   TtsVoiceGender,
 } from './types/public/index.js';
