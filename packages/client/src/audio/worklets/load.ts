@@ -5,9 +5,28 @@
 import { AudioUnavailableError } from '../errors.js';
 
 const loaded = new WeakMap<BaseAudioContext, Map<string, Promise<void>>>();
+/** The last load queued on each context. */
+const queues = new WeakMap<BaseAudioContext, Promise<void>>();
+
+/**
+ * Hold the loads into a context, later ones included, until `until` settles.
+ *
+ * @internal
+ */
+export function holdWorkletLoads(context: BaseAudioContext, until: Promise<void>): void {
+  const previous = queues.get(context) ?? Promise.resolve();
+  queues.set(
+    context,
+    previous.then(() => until).catch(() => {})
+  );
+}
 
 /**
  * Load an AudioWorklet module into a context, once per context and processor name.
+ *
+ * Loads into one context run one at a time, after any hold of
+ * {@link holdWorkletLoads}: WebKitGTK freezes the page when two `addModule()`
+ * calls on a context overlap, or when the context starts during one.
  *
  * Without `url`, the module is loaded from a Blob URL made from `source`. If
  * the browser refuses the Blob URL, as Safari does in a cross-origin iframe,
@@ -26,7 +45,11 @@ export function loadWorklet(context: BaseAudioContext, name: string, source: str
   const existing = byName.get(name);
   if (existing) return existing;
 
-  const promise = addModule(context, source, url);
+  const promise = (queues.get(context) ?? Promise.resolve()).then(() => addModule(context, source, url));
+  queues.set(
+    context,
+    promise.catch(() => {})
+  );
   byName.set(name, promise);
   promise.catch(() => {
     // A failed load can be retried.
@@ -38,6 +61,9 @@ export function loadWorklet(context: BaseAudioContext, name: string, source: str
 async function addModule(context: BaseAudioContext, source: string, url: string | undefined): Promise<void> {
   if (!context.audioWorklet) {
     throw new AudioUnavailableError('AudioWorklet is not available (it needs a secure context)');
+  }
+  if ((context as AudioContext).state === 'closed') {
+    throw new AudioUnavailableError('The AudioContext is closed');
   }
   if (url !== undefined) {
     await context.audioWorklet.addModule(url);

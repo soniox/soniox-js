@@ -16,7 +16,8 @@ const h = {
   conversation: null,
   context: null,
   mic: null,
-  output: { chunks: [], frames: 0, firstFrame: null },
+  /** What the recorder heard. `ready` once it records, `error` if it cannot. */
+  output: { chunks: [], frames: 0, firstFrame: null, ready: false, error: null },
   ready: true,
 };
 window.h = h;
@@ -28,6 +29,7 @@ window.addEventListener('unhandledrejection', (e) => h.errors.push(`unhandled: $
  * cfg:
  *   contextRate      sample rate of the AudioContext the page passes to the SDK; null for the browser's default
  *   sdkContext       true: let the SDK create its own AudioContext (no output recording then)
+ *   record           true: record what the SDK sends to the speakers, for h.takeOutput() (WebSocket only)
  *   mic              'tone' (default) | 'speech' (silence until h.say()) | 'deny' | 'none' (no device found)
  *   micHz            frequency of the microphone's tone, default 440
  *   micRate          sample rate of the context that makes the microphone's audio, null for the default
@@ -102,7 +104,12 @@ h.say = async (text) => {
   });
 };
 
-/** Connects every node that the SDK connects to the destination to the recorder as well. */
+/**
+ * Connects every node that the SDK connects to the destination to the recorder as well. Returns the function that
+ * loads the recorder. Call it once the SDK has loaded its worklets: WebKitGTK freezes the page when two addModule()
+ * calls on a context overlap. On the WebSocket transport, start() resolves after the SDK loaded both; on WebRTC
+ * it does not wait for them.
+ */
 function recordOutput(context) {
   const original = AudioNode.prototype.connect;
   const pending = [];
@@ -115,18 +122,23 @@ function recordOutput(context) {
     }
     return result;
   };
-  context.audioWorklet
-    .addModule('/recorder.worklet.js')
-    .then(() => {
-      recorder = new AudioWorkletNode(context, 'e2e-recorder', { numberOfOutputs: 0 });
-      recorder.port.onmessage = ({ data }) => {
-        if (h.output.firstFrame === null) h.output.firstFrame = data.frame;
-        h.output.chunks.push(data.samples);
-        h.output.frames += data.samples.length;
-      };
-      for (const node of pending) original.call(node, recorder);
-    })
-    .catch((error) => h.errors.push(`recorder: ${String(error)}`));
+  return () =>
+    context.audioWorklet
+      .addModule('/recorder.worklet.js')
+      .then(() => {
+        recorder = new AudioWorkletNode(context, 'e2e-recorder', { numberOfOutputs: 0 });
+        recorder.port.onmessage = ({ data }) => {
+          if (h.output.firstFrame === null) h.output.firstFrame = data.frame;
+          h.output.chunks.push(data.samples);
+          h.output.frames += data.samples.length;
+        };
+        for (const node of pending) original.call(node, recorder);
+        h.output.ready = true;
+      })
+      .catch((error) => {
+        h.output.error = String(error);
+        h.errors.push(`recorder: ${String(error)}`);
+      });
 }
 
 function snapshotOf(conversation) {
@@ -155,10 +167,11 @@ h.snapshot = () => (h.conversation ? snapshotOf(h.conversation) : null);
 function start() {
   const cfg = h.cfg;
   let context;
+  let loadRecorder = null;
   if (!cfg.sdkContext) {
     context = cfg.contextRate ? new AudioContext({ sampleRate: cfg.contextRate }) : new AudioContext();
     h.context = context;
-    recordOutput(context);
+    if (cfg.record) loadRecorder = recordOutput(context);
   }
   const conversation = new sdk.BrowserConversation({
     get_grant: async ({ signal, resume_interaction_id, initial_state }) => {
@@ -196,7 +209,10 @@ function start() {
     );
   }
   conversation.start().then(
-    () => h.log.push({ t: now(), type: 'started' }),
+    () => {
+      h.log.push({ t: now(), type: 'started' });
+      if (loadRecorder) loadRecorder();
+    },
     (error) => h.log.push({ t: now(), type: 'start_failed', error: `${error.name}: ${error.message}` })
   );
 }

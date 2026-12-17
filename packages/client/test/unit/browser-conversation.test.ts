@@ -495,7 +495,8 @@ describe('BrowserConversation', () => {
     const started = interaction.start();
     const server = await FakeServer.latest();
     server.ready();
-    await jest.advanceTimersByTimeAsync(1500);
+    // A second for the worklets, then RESUME_TIMEOUT_MS for the context.
+    await jest.advanceTimersByTimeAsync(2500);
     await started;
     const ctx = context();
     expect(interaction.getSnapshot()).toMatchObject({ status: 'live', audio_running: false });
@@ -509,6 +510,85 @@ describe('BrowserConversation', () => {
     expect(removed).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
     expect(ctx.close).toHaveBeenCalled();
     expect(interaction.getSnapshot().status).toBe('ended');
+  });
+
+  describe('worklet loads while the browser holds the context back', () => {
+    // WebKitGTK freezes the page when the context starts while a module loads, so modules load once the context
+    // runs, or after a second.
+    class HeldContext extends MockAudioContext {
+      override resumeBehavior = 'hang' as const;
+    }
+
+    beforeEach(() => {
+      (globalThis as any).AudioContext = HeldContext;
+    });
+
+    it('loads as soon as the context runs', async () => {
+      let run!: () => void;
+      class SlowContext extends MockAudioContext {
+        override resume = jest.fn(
+          () =>
+            new Promise<void>((resolve) => {
+              run = () => {
+                this.state = 'running';
+                resolve();
+              };
+            })
+        );
+      }
+      (globalThis as any).AudioContext = SlowContext;
+      const { interaction } = create({ microphone: false });
+      void interaction.start().catch(() => {});
+      await jest.advanceTimersByTimeAsync(100);
+      const ctx = context();
+      expect(ctx.audioWorklet.addModule).not.toHaveBeenCalled();
+      run();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(ctx.audioWorklet.addModule).toHaveBeenCalledTimes(2);
+      interaction.dispose();
+    });
+
+    it('waits, an interaction_ready that comes at once included, until a second has passed', async () => {
+      const { interaction } = create({ microphone: false });
+      const started = interaction.start();
+      const server = await FakeServer.latest();
+      server.ready();
+      await jest.advanceTimersByTimeAsync(999);
+      const ctx = context();
+      expect(ctx.audioWorklet.addModule).not.toHaveBeenCalled();
+      expect(MockAudioWorkletNode.instances).toHaveLength(0);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(ctx.audioWorklet.addModule).toHaveBeenCalledTimes(2);
+      // start() still waits for the context to run, as long as RESUME_TIMEOUT_MS.
+      await jest.advanceTimersByTimeAsync(1500);
+      await started;
+      expect(nodes('soniox-agent-player')).toHaveLength(1);
+      interaction.dispose();
+    });
+
+    it('holds the microphone of record_before_ready too', async () => {
+      const { interaction } = create({ record_before_ready: { input_sample_rate: 16000 } });
+      void interaction.start().catch(() => {});
+      await jest.advanceTimersByTimeAsync(999);
+      const ctx = context();
+      expect(getUserMedia).toHaveBeenCalled();
+      expect(ctx.audioWorklet.addModule).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(1);
+      expect(micNode().context).toBe(ctx);
+      interaction.dispose();
+    });
+
+    it('loads nothing into a context that it closed before the second passed', async () => {
+      const { interaction } = create({ microphone: false });
+      void interaction.start().catch(() => {});
+      await jest.advanceTimersByTimeAsync(500);
+      const ctx = context();
+      interaction.dispose();
+      expect(ctx.close).toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(ctx.audioWorklet.addModule).not.toHaveBeenCalled();
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 
   it('uses a given AudioContext without closing it', async () => {

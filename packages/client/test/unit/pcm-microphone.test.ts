@@ -99,6 +99,43 @@ describe('PcmMicrophoneSource', () => {
     expect(MockAudioWorkletNode.instances.every((n) => n.context === ctx)).toBe(true);
   });
 
+  it('loads one worklet module into a context at a time (overlapping loads freeze WebKitGTK)', async () => {
+    const pending: (() => void)[] = [];
+    ctx.audioWorklet.addModule.mockImplementation(() => new Promise<void>((resolve) => pending.push(resolve)));
+    const other = new MockAudioContext();
+    const mic = new PcmMicrophoneSource(ctx.asAudioContext(), 16000);
+    const player = new AgentAudioPlayer(ctx.asAudioContext());
+    const otherMic = new PcmMicrophoneSource(other.asAudioContext(), 16000);
+    const started = Promise.all([
+      mic.start(handlers(), null),
+      player.attach({ progress: jest.fn(), finished: jest.fn() }, { format: 'pcm_s16le', sample_rate: 24000 }),
+      otherMic.start(handlers(), null),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.audioWorklet.addModule).toHaveBeenCalledTimes(1);
+    // Another context does not wait.
+    expect(other.audioWorklet.addModule).toHaveBeenCalledTimes(1);
+
+    pending.shift()!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.audioWorklet.addModule).toHaveBeenCalledTimes(2);
+    pending.shift()!();
+    await started;
+  });
+
+  it('loads the next worklet module after a load fails', async () => {
+    ctx.audioWorklet.addModule.mockRejectedValueOnce(new Error('CSP')).mockRejectedValueOnce(new Error('data'));
+    const mic = new PcmMicrophoneSource(ctx.asAudioContext(), 16000);
+    const player = new AgentAudioPlayer(ctx.asAudioContext());
+    const [micResult, playerResult] = await Promise.allSettled([
+      mic.start(handlers(), null),
+      player.attach({ progress: jest.fn(), finished: jest.fn() }, { format: 'pcm_s16le', sample_rate: 24000 }),
+    ]);
+    expect(micResult.status).toBe('rejected');
+    expect(playerResult.status).toBe('fulfilled');
+    expect(MockAudioWorkletNode.instances.map((n) => n.name)).toEqual(['soniox-agent-player']);
+  });
+
   it('loads the worklet from worklet_url when given', async () => {
     const mic = new PcmMicrophoneSource(ctx.asAudioContext(), 16000, { worklet_url: '/static/pcm-mic.js' });
     await mic.start(handlers(), null);

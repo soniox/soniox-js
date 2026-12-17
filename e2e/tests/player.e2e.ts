@@ -26,7 +26,7 @@ async function playTone(
   contextRate: number | null,
   tone: { hz: number; seconds: number; amplitude?: number }
 ) {
-  await startConversation(page, { contextRate, mic: 'tone', micHz: 300 });
+  await startConversation(page, { contextRate, mic: 'tone', micHz: 300, record: true });
   const [id] = await grantIds(page);
   await sendAgentTone(request, id!, { index: 0, ...tone });
   await expect
@@ -86,12 +86,13 @@ for (const [rate, hz] of [
     const { rate: contextRate, samples } = output;
     // The tone is silent here, so look where it would sound: 0.3 s preroll on, for a second.
     const sounding = between(samples, contextRate, 0.5, 1.0);
+    expect(sounding.length).toBe(contextRate / 2);
     expect(rms(sounding)).toBeLessThan(0.5 * 0.01);
   });
 }
 
 test('fades out and reports an output that the server cancels while it plays', async ({ page, request }) => {
-  await startConversation(page, { mic: 'tone', micHz: 300 });
+  await startConversation(page, { mic: 'tone', micHz: 300, record: true });
   const [id] = await grantIds(page);
   await sendAgentTone(request, id!, { index: 0, hz: 1000, seconds: 5, end: false });
   // Let it play for a while.
@@ -114,13 +115,15 @@ test('fades out and reports an output that the server cancels while it plays', a
 });
 
 test('keeps reporting positions while the speaker is muted, and plays silence', async ({ page, request }) => {
-  await startConversation(page, { mic: 'tone', micHz: 300, options: { speaker_muted: true } });
+  await startConversation(page, { mic: 'tone', micHz: 300, record: true, options: { speaker_muted: true } });
   const [id] = await grantIds(page);
   await sendAgentTone(request, id!, { index: 0, hz: 1000, seconds: 1 });
   await expect
     .poll(async () => positions(await session(request, id!), 0).some((p) => p.done), { timeout: 10_000 })
     .toBe(true);
   expect(positions(await session(request, id!), 0).at(-1)!.played_s).toBeCloseTo(1, 2);
-  const { samples } = await playedOutput(page);
+  const { rate, samples } = await playedOutput(page);
+  // Silence for as long as the output played, not just a short recording.
+  expect(samples.length / rate).toBeGreaterThan(1);
   expect(firstSound(samples)).toBe(-1);
 });

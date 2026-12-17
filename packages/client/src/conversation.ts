@@ -63,6 +63,7 @@ import {
   preloadPcmMicrophoneWorklet,
 } from './audio/pcm-microphone.js';
 import type { PcmMicrophoneOptions } from './audio/pcm-microphone.js';
+import { holdWorkletLoads } from './audio/worklets/load.js';
 import { waitUntilOnline, watchConnection } from './connection-watch.js';
 import { ConversationForm } from './forms/form.js';
 import type { ConversationFormOptions } from './forms/form.js';
@@ -734,6 +735,8 @@ type AudioRig = {
   onPermissionChange: () => void;
   resume: ResumeAudioContextResult | null;
   onStateChange: () => void;
+  /** Ends the hold of the worklet loads into the context, and its timer. */
+  releaseWorklets: () => void;
 };
 
 /**
@@ -2656,15 +2659,26 @@ export class BrowserConversation<
     const given = this.options.audio_context;
     const context = given ?? createInteractionAudioContext();
     // Also inside the gesture: Safari may hold back a context nobody resumed.
-    void context.resume().catch(() => {});
+    const resumed = context.resume().catch(() => {});
     const player = new AgentAudioPlayer(context, this.options.player);
     player.speakerMuted = this.local.speaker_muted;
     player.onPlayed = (samples, at, sample_rate) => {
       this.emit('played_audio', samples, { at, wall_at: toWallClock(at), sample_rate, latency_s: player.latency_s });
     };
+    // Modules load once the context runs, or after a second if the browser holds it back: WebKitGTK freezes the
+    // page when the context starts while a module loads.
+    let release!: () => void;
+    const started = new Promise<void>((resolve) => (release = resolve));
+    const timer = setTimeout(release, 1000);
+    void resumed.then(release);
+    void started.then(() => clearTimeout(timer));
+    holdWorkletLoads(context, started);
     // Both modules load while the grant is fetched; the nodes wait for interaction_ready.
-    preloadAgentPlayerWorklet(context, this.options.player?.worklet_url).catch(() => {});
-    preloadPcmMicrophoneWorklet(context, this.options.pcm_microphone?.worklet_url).catch(() => {});
+    void started.then(() => {
+      if (this.rig !== rig) return;
+      preloadAgentPlayerWorklet(context, this.options.player?.worklet_url).catch(() => {});
+      preloadPcmMicrophoneWorklet(context, this.options.pcm_microphone?.worklet_url).catch(() => {});
+    });
 
     // Created in the gesture, like the context, so that the browser lets it play.
     const speaker = typeof document !== 'undefined' ? document.createElement('audio') : null;
@@ -2703,6 +2717,7 @@ export class BrowserConversation<
       onStateChange: () => {
         if (this.rig === rig) this.setLocal({ audio_running: context.state === 'running' });
       },
+      releaseWorklets: release,
     };
     if (typeof context.addEventListener === 'function') context.addEventListener('statechange', rig.onStateChange);
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -2900,6 +2915,7 @@ export class BrowserConversation<
     if (!rig) return;
     this.releaseMicrophone();
     this.rig = null;
+    rig.releaseWorklets();
     rig.player.onPlayed = null;
     rig.player.detach();
     this.stopTaps(rig);
