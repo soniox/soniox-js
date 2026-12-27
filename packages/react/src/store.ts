@@ -388,6 +388,11 @@ export class RecordingStore {
       },
 
       session_restart: (event: { reset_transcript: boolean }) => {
+        // The old session can no longer send an endpoint to commit these final words.
+        if (!event.reset_transcript) {
+          this._finalText += this._flushedText + this._windowFinalText;
+        }
+
         // Always reset session-local window tracking and partial state so
         // the snapshot never exposes stale data from the dead session.
         this._prevResultTokens = [];
@@ -395,6 +400,7 @@ export class RecordingStore {
         this._windowFinalText = '';
         this._partialText = '';
         this._partialTokens = [];
+        this._tokens = [];
         this._result = null;
         this._currentUtteranceSegmentCount = 0;
         this.utteranceBuffer = new RealtimeUtteranceBuffer();
@@ -408,7 +414,6 @@ export class RecordingStore {
           this._finalText = '';
           this._segments = [];
           this._utterances = [];
-          this._tokens = [];
           this._finalTokens = [];
           this._groupsByKey.clear();
         }

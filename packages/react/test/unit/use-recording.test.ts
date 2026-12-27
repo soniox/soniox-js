@@ -511,21 +511,28 @@ describe('RecordingStore token accumulation', () => {
   });
 
   function makeResult(
-    tokens: Array<{ text: string; is_final: boolean; translation_status?: string; language?: string; speaker?: string }>
+    tokens: Array<{
+      text: string;
+      is_final: boolean;
+      translation_status?: string;
+      language?: string;
+      speaker?: string;
+    }>,
+    startMs = 0
   ): RealtimeResult {
     return {
       tokens: tokens.map((t) => ({
         text: t.text,
         confidence: 1,
         is_final: t.is_final,
-        start_ms: 0,
-        end_ms: 100,
+        start_ms: startMs,
+        end_ms: startMs + 100,
         ...(t.translation_status !== undefined ? { translation_status: t.translation_status } : {}),
         ...(t.language !== undefined ? { language: t.language } : {}),
         ...(t.speaker !== undefined ? { speaker: t.speaker } : {}),
       })),
-      final_audio_proc_ms: 100,
-      total_audio_proc_ms: 200,
+      final_audio_proc_ms: startMs + 100,
+      total_audio_proc_ms: startMs + 200,
     };
   }
 
@@ -540,6 +547,51 @@ describe('RecordingStore token accumulation', () => {
     store.attach(mockRecording);
     return listeners;
   }
+
+  it.each([
+    { reset: false, expected: 'Not yet' },
+    { reset: true, expected: '' },
+  ])('session_restart handles in-flight final text with reset_transcript=$reset', ({ reset, expected }) => {
+    const store = new RecordingStoreClass();
+    const listeners = attachMock(store);
+
+    for (const handler of listeners['result']!) {
+      handler(makeResult([{ text: 'Not', is_final: true }]));
+      handler(
+        makeResult(
+          [
+            { text: ' yet', is_final: true },
+            { text: ' sure', is_final: false },
+          ],
+          100
+        )
+      );
+    }
+    expect(store.getSnapshot().text).toBe('Not yet sure');
+
+    for (const handler of listeners['session_restart']!) handler({ reset_transcript: reset });
+    const snap = store.getSnapshot();
+    expect(snap.text).toBe(expected);
+    expect(snap.finalText).toBe(expected);
+    expect(snap.finalTokens.map((token) => token.text).join('')).toBe(expected);
+    expect(snap.result).toBeNull();
+    expect(snap.tokens).toEqual([]);
+    expect(snap.partialTokens).toEqual([]);
+
+    for (const handler of listeners['result']!) handler(makeResult([{ text: ' approved', is_final: true }]));
+    expect(store.getSnapshot().finalText).toBe(expected + ' approved');
+  });
+
+  it('session_restart does not duplicate an utterance already committed by an endpoint', () => {
+    const store = new RecordingStoreClass();
+    const listeners = attachMock(store);
+    for (const handler of listeners['result']!) handler(makeResult([{ text: 'Hello', is_final: true }]));
+    for (const handler of listeners['endpoint']!) handler();
+    for (const handler of listeners['session_restart']!) handler({ reset_transcript: false });
+
+    expect(store.getSnapshot().finalText).toBe('Hello');
+    expect(store.getSnapshot().utterances).toHaveLength(1);
+  });
 
   it('partialTokens reflects only latest result non-finals', () => {
     const store = new RecordingStoreClass();
